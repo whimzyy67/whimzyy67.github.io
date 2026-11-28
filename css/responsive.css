@@ -1412,3 +1412,11 @@ html.has-tabbar .sh-row{ padding: 6px 8px; }
 /* ---------- Wellness on phones and tablets: no Reminders card; Stretch fills the whole row ---------- */
 html.has-tabbar .wellness-grid .reminder-card{ display: none !important; }
 html.has-tabbar .wellness-grid{ grid-template-areas: "breathe breathe" "checkin checkin" "water water" "stretch stretch"; }
+
+/* ---------- Wellness (phones/tablets): the feeling chips grow to fill their card ---------- */
+html.has-tabbar .wellness-grid .checkin-card{ display: flex; flex-direction: column; justify-content: flex-start; padding: 10px 12px; }
+html.has-tabbar .wellness-grid .checkin-card .wz-mood{ flex: 1; min-height: 0; display: flex; flex-direction: column; }
+html.has-tabbar .wellness-grid .checkin-card .wz-mood-title{ font-size: 18px; margin: 0 0 8px; }
+html.has-tabbar .wellness-grid .checkin-card .wz-mood-row{ flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+html.has-tabbar .wellness-grid .checkin-card .wz-mood-btn{ min-height: 0; height: 100%; padding: 4px 6px; gap: 5px; font-size: 12px; line-height: 1.15; overflow: hidden; border-radius: 16px; align-items: center; justify-content: flex-start; }
+html.has-tabbar .wellness-grid .checkin-card .wz-mood-emoji{ font-size: 26px; flex: 0 0 auto; }
