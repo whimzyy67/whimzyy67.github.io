@@ -1407,3 +1407,8 @@ html.has-tabbar .sh-row{ padding: 6px 8px; }
     html.has-tabbar .widget.widget-message{ width: 150px; }
 
 }
+
+
+/* ---------- Wellness on phones and tablets: no Reminders card; Stretch fills the whole row ---------- */
+html.has-tabbar .wellness-grid .reminder-card{ display: none !important; }
+html.has-tabbar .wellness-grid{ grid-template-areas: "breathe breathe" "checkin checkin" "water water" "stretch stretch"; }

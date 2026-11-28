@@ -184,8 +184,7 @@
   var CFG = {
     "focus":    [{ sel: ".history-card", show: "View history", hide: "Hide history" }],
     "my-day":   [{ sel: ".history-card", show: "View entries", hide: "Hide entries" }],
-    "wellness": [{ sel: ".stretch-card",  show: "Open", hide: "Close" },
-                 { sel: ".reminder-card", show: "Open", hide: "Close" }],
+    "wellness": [{ sel: ".stretch-card",  show: "Open", hide: "Close" }],
     "dayverse": [{ sel: ".dv-parking", show: "View", hide: "Hide" },
                  { sel: ".dv-soft",    show: "View", hide: "Hide" },
                  { sel: ".dv-tasks",   show: "View", hide: "Hide" }],

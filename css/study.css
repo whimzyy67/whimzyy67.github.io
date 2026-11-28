@@ -339,3 +339,25 @@ body.st-side-closed .st-side{ display:none; }
 .st-ctl.off .st-ico{ opacity:.55; filter:grayscale(1); }
 .st-ctl.off .st-ico-w::after{ content:""; position:absolute; left:-3px; right:-3px; top:50%; height:3px; margin-top:-1.5px; border-radius:2px; background:#FF6B6B; transform:rotate(-45deg); }
 @media (orientation: landscape) and (max-height: 520px){ .st-sbtn .st-ico{ width:24px; height:24px; } .st-ico{ width:20px; height:20px; } }
+
+/* ---------- phone fixes for the icon buttons ---------- */
+.st-sbtn,.st-ctl,.st-mv,.st-chip,.st-sopen{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.st-ico{ pointer-events:none; -webkit-user-drag:none; user-select:none; -webkit-touch-callout:none; }
+.st-sbtn small{ pointer-events:none; }
+@media (orientation: landscape) and (max-height: 520px){
+  .st-side{ right:max(6px, env(safe-area-inset-right)); width:60px; padding:6px 0; gap:2px; }
+  .st-sbtn{ width:52px; height:52px; gap:2px; }
+  .st-sbtn .st-ico{ width:28px; height:28px; }
+  .st-sbtn span{ font-size:20px; }
+  .st-sbtn small{ font-size:10px; line-height:1; }
+  .st-ctl{ padding:6px 16px; min-height:44px; }
+  .st-ctl .st-ico{ width:24px; height:24px; }
+  .st-sopen{ width:30px; height:64px; }
+  body:not(.st-side-closed) .st-room{ padding-right:72px; }
+  /* panels sit beside the sidebar and stay clear of the buttons along the bottom */
+  .st-chat,#stVibes{ top:8px; bottom:62px; right:72px; transform:none; }
+  .st-chat{ height:auto; max-height:none; width:min(320px,52vw); }
+  #stVibes{ display:block; }
+  #stVibes .st-modal{ max-height:calc(100dvh - 72px); width:min(320px,52vw); }
+  .st-mv{ width:32px; height:32px; font-size:16px; }
+}
