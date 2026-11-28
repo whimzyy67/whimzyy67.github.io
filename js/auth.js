@@ -372,14 +372,13 @@
         card.appendChild(el("p", "acct-sync", ""));
         isGuestBox = true;
       } else if (mode === "choose") {
-        card.appendChild(el("p", "acct-sub", gate ? "Log in with your username, or create an account to start. Your stars and progress stay with you on every device." : "Log in to keep everything synced across your devices."));
+        card.appendChild(el("p", "acct-sub", gate ? "Create an account to start. Your stars and progress stay with you on every device." : "Log in to keep everything synced across your devices."));
       }
       if (!current && mode === "choose") {
-        var l = el("button", "acct-btn-main", "Log in"); l.type = "button";
-        l.addEventListener("click", function () { mode = "login"; say(""); render(); });
-        var s = el("button", "acct-btn-alt", "Create account"); s.type = "button";
+        // only "Create account" is shown first; people who already have an account use the "I already have an account" link inside
+        var s = el("button", "acct-btn-main", "Create account"); s.type = "button";
         s.addEventListener("click", function () { mode = "signup"; say(""); render(); });
-        card.appendChild(l); card.appendChild(s);
+        card.appendChild(s);
       } else {
         var signup = isGuest ? mode !== "login" : mode === "signup";
         if (isGuest) { card.appendChild(el("h3", "", "Save my progress")); }

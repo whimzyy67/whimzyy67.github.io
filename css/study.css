@@ -330,3 +330,12 @@ body.st-side-closed .st-side{ display:none; }
   .st-w-timer{ width:190px; }
   .st-w-timer .st-time{ font-size:22px; margin-bottom:4px; }
 }
+
+
+/* ---------- chrome sticker icons ---------- */
+.st-ico{ width:26px; height:26px; object-fit:contain; display:block; }
+.st-ico-w{ position:relative; display:inline-flex; }
+.st-sbtn .st-ico{ width:30px; height:30px; }
+.st-ctl.off .st-ico{ opacity:.55; filter:grayscale(1); }
+.st-ctl.off .st-ico-w::after{ content:""; position:absolute; left:-3px; right:-3px; top:50%; height:3px; margin-top:-1.5px; border-radius:2px; background:#FF6B6B; transform:rotate(-45deg); }
+@media (orientation: landscape) and (max-height: 520px){ .st-sbtn .st-ico{ width:24px; height:24px; } .st-ico{ width:20px; height:20px; } }

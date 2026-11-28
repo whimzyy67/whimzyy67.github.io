@@ -674,6 +674,12 @@
     var p = bg.play(); if (p && p.catch) { p.catch(function () { /* some phones wait for a tap */ }); }
     if ($("stBgName")) { $("stBgName").textContent = v.title; }
   }
+  /* backgrounds are unlocked in the star shop, exactly like Work Space: locked ones are skipped */
+  var BG_COST = [0, 0, 0, 25, 25, 30, 30, 30, 40, 40];
+  function bgOwned(i) {
+    if (!BG_COST[i]) { return true; }                       // free (or not in the shop list)
+    try { var st = JSON.parse(localStorage.getItem("whimzyy-rewards") || "null"); return !!(st && st.owned && st.owned["bg:" + i]); } catch (e) { return false; }
+  }
   function scene(on) {
     document.body.classList.toggle("st-immersive", !!on);
     $("stShade").hidden = !on;
@@ -681,14 +687,20 @@
     if (typeof videos !== "undefined" && videos.length) {
       var saved = 0; try { saved = Number(localStorage.getItem("whimzyy-video")) || 0; } catch (e) { /* ignore */ }
       sceneIndex = ((saved % videos.length) + videos.length) % videos.length;
+      if (!bgOwned(sceneIndex)) { sceneIndex = 0; }
     }
     paintScene();
   }
   function stepScene(d) {
     if (typeof videos === "undefined" || !videos.length) { return; }
-    sceneIndex = (sceneIndex + d + videos.length) % videos.length;
-    try { localStorage.setItem("whimzyy-video", String(sceneIndex)); } catch (e) { /* ignore */ }
-    paintScene();
+    for (var i = 1; i <= videos.length; i++) {
+      var n = (((sceneIndex + d * i) % videos.length) + videos.length) % videos.length;
+      if (bgOwned(n)) {
+        sceneIndex = n;
+        try { localStorage.setItem("whimzyy-video", String(sceneIndex)); } catch (e) { /* ignore */ }
+        paintScene(); return;
+      }
+    }
   }
   document.addEventListener("visibilitychange", function () {
     var bg = $("stBg"); if (!bg || bg.hidden) { return; }
