@@ -262,13 +262,14 @@
       + ".sh-bell:hover,.sh-bell:focus-visible{background:rgba(128,128,128,.32)}"
       + ".sh-bell i{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px \"DM Sans\",Arial,sans-serif;text-align:center;font-style:normal}"
       + ".sh-bell i[hidden]{display:none}"
-      + ".sh-notif{position:absolute;top:56px;right:10px;z-index:30;width:min(380px,calc(100% - 20px));max-height:min(70vh,520px);overflow-y:auto;border-radius:18px;padding:12px;background:var(--wine,#4a0f1c);color:var(--text,#fff);border:1.5px solid var(--gold,#f2b93b);box-shadow:0 12px 40px rgba(0,0,0,.5)}"
+      + ".sh-notif{box-sizing:border-box;position:absolute;top:60px;right:10px;z-index:30;width:min(380px,calc(100% - 20px));max-height:min(70vh,520px);overflow-y:auto;border-radius:18px;padding:12px;background:var(--wine,#4a0f1c);color:var(--text,#fff);border:1.5px solid var(--gold,#f2b93b);box-shadow:0 12px 40px rgba(0,0,0,.5)}"
       + ".sh-notif[hidden]{display:none}.sh-notif h3{margin:0 0 8px;font-size:1.05rem}"
       + ".sh-note{display:flex;flex-direction:column;gap:8px;padding:10px 4px;border-top:1px solid rgba(255,255,255,.12)}.sh-note:first-of-type{border-top:0}"
       + ".sh-note p{margin:0;font-size:.92rem;line-height:1.35}.sh-note-btns{display:flex;gap:8px;flex-wrap:wrap}"
       + ".sh-note button{all:unset;cursor:pointer;padding:7px 16px;border-radius:999px;font:700 .85rem \"DM Sans\",Arial,sans-serif;background:var(--gold,#f2b93b);color:#2b0a12;touch-action:manipulation}"
       + ".sh-note button.alt{background:transparent;color:inherit;border:1.5px solid var(--gold,#f2b93b)}.sh-note button[disabled]{opacity:.6;cursor:default}"
-      + ".sh-note-empty{margin:6px 2px;opacity:.8;font-size:.9rem}";
+      + ".sh-note-empty{margin:6px 2px;opacity:.8;font-size:.9rem}"
+      + "@media (max-width:820px){.sh-notif{left:8px;right:8px;width:auto;max-height:60vh}}";
     document.head.appendChild(st);
   }
   function ago(iso) {
