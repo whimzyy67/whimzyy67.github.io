@@ -302,6 +302,12 @@
     wrap.appendChild(i); wrap.input = i;
     return wrap;
   }
+  function pinField(label, auto) {
+    var f = field("password", label, "4 numbers", auto);
+    f.input.inputMode = "numeric"; f.input.maxLength = 4; f.input.pattern = "[0-9]*"; f.input.setAttribute("aria-label", label);
+    f.input.addEventListener("input", function () { f.input.value = f.input.value.replace(/\D/g, "").slice(0, 4); });
+    return f;
+  }
   function paintStatus() {
     var s = modal.querySelector(".acct-sync");
     if (!s) { return; }
@@ -372,13 +378,14 @@
         card.appendChild(el("p", "acct-sync", ""));
         isGuestBox = true;
       } else if (mode === "choose") {
-        card.appendChild(el("p", "acct-sub", gate ? "Create an account to start. Your stars and progress stay with you on every device." : "Log in to keep everything synced across your devices."));
+        card.appendChild(el("p", "acct-sub", gate ? "Create an account or log in. Your stars and progress stay with you on every device." : "Log in to keep everything synced across your devices."));
       }
       if (!current && mode === "choose") {
-        // only "Create account" is shown first; people who already have an account use the "I already have an account" link inside
         var s = el("button", "acct-btn-main", "Create account"); s.type = "button";
         s.addEventListener("click", function () { mode = "signup"; say(""); render(); });
-        card.appendChild(s);
+        var lg = el("button", "acct-btn-alt", "Log in"); lg.type = "button";
+        lg.addEventListener("click", function () { mode = "login"; say(""); render(); });
+        card.appendChild(s); card.appendChild(lg);
       } else {
         var signup = isGuest ? mode !== "login" : mode === "signup";
         if (isGuest) { card.appendChild(el("h3", "", "Save my progress")); }
@@ -387,9 +394,12 @@
         var go = el("button", "acct-btn-main", signup ? (isGuest ? "Save my account" : "Create account") : "Log in"); go.type = "button";
         var form = el("form", "acct-form");
         form.appendChild(em);
+        var pin1 = pinField(signup ? "Your 4-number PIN" : "Your PIN", signup ? "new-password" : "current-password"), pin2 = null;
+        form.appendChild(pin1);
+        if (signup) { pin2 = pinField("Confirm PIN (write it again)", "new-password"); form.appendChild(pin2); }
         var m = el("p", "acct-msg" + (msg.bad ? " bad" : ""), msg.text);
         form.appendChild(m); form.appendChild(go);
-        form.addEventListener("submit", function (e) { e.preventDefault(); submit(signup, em.input.value.trim(), "", go); });
+        form.addEventListener("submit", function (e) { e.preventDefault(); submit(signup, em.input.value.trim(), pin1.input.value, pin2 ? pin2.input.value : null, go); });
         go.type = "submit";
         card.appendChild(form);
         var sw = el("button", "acct-link", signup ? "I already have an account" : (isGuest ? "Save as a new account instead" : "I need an account")); sw.type = "button";
@@ -420,10 +430,12 @@
   var FAKE = "@users.whimzyy.app";
   function cleanName(v) { return String(v || "").trim().toLowerCase(); }
   function nameOk(v) { return /^[a-z0-9][a-z0-9_.]{2,19}$/.test(v); }
-  async function submit(signup, username, password, btn) {
+  async function submit(signup, username, pin, pin2, btn) {
     username = cleanName(username);
     if (!nameOk(username)) { say("Username: 3 to 20 letters, numbers, _ or . (no spaces).", true); return; }
-    password = "wz-" + username + "-login-v1";   // no password by design: the username alone logs you in
+    if (!/^\d{4}$/.test(pin || "")) { say("Your PIN must be exactly 4 numbers.", true); return; }
+    if (signup && pin !== pin2) { say("The two PINs do not match. Write the same 4 numbers again.", true); return; }
+    var password = "wz-" + username + "-" + pin;   // Supabase needs 6+ characters, so the 4-number PIN is wrapped with the username
     var email = username + FAKE;
     btn.disabled = true; say("");
     var isGuest = current && current.is_anonymous, r;
@@ -440,7 +452,7 @@
       if (r.error) {
         var em = (r.error.message || "") + " " + (r.error.code || "");
         if (signup && /already|registered|exists|taken/i.test(em)) { say("Sorry, \"" + username + "\" is already taken. Please pick another username.", true); }
-        else if (!signup && /invalid login|credentials/i.test(em)) { say("No account with that username. Check the spelling or create one.", true); }
+        else if (!signup && /invalid login|credentials/i.test(em)) { say("Wrong username or PIN. Check them and try again, or create an account.", true); }
         else { say(friendly(r.error), true); }
         btn.disabled = false; return;
       }

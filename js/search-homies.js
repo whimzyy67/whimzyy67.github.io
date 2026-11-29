@@ -48,7 +48,7 @@
     id.appendChild(el("h2", "", p.display_name || p.username));
     id.appendChild(el("p", "", "@" + p.username));
     row.appendChild(id);
-    if (extra && window.WzStudy && following[p.user_id]) {
+    if (extra && window.WzStudy && following[p.user_id] === "accepted") {
       // homies you follow get a "Study" button beside Follow: it rings them for a 1-to-1 study session
       var acts = el("div", "sh-actions");
       var sb = el("button", "wz-study-btn", "📚 Study"); sb.type = "button"; sb.title = "Study together with " + (p.display_name || p.username);
@@ -68,20 +68,27 @@
     return row;
   }
 
-  function followButton(p, onChange) {
-    var b = el("button", "sh-follow" + (following[p.user_id] ? " on" : ""), following[p.user_id] ? "Following" : "Follow");
+  /* Follow / Requested / Following. Private accounts get a request first; public ones accept straight away. */
+  function followLabel(id, fromFollowers) {
+    var st = following[id];
+    if (st === "accepted") { return "Following"; }
+    if (st === "pending") { return "Requested"; }
+    return fromFollowers ? "Follow back" : "Follow";
+  }
+  function followButton(p, onChange, fromFollowers) {
+    var b = el("button", "sh-follow" + (following[p.user_id] ? " on" : ""), followLabel(p.user_id, fromFollowers));
     b.type = "button";
     b.addEventListener("click", async function () {
       b.disabled = true;
-      if (following[p.user_id]) {
+      if (following[p.user_id]) {                      // Following or Requested: tap again to undo it
         var d = await db().from("follows").delete().eq("follower_id", me.id).eq("followee_id", p.user_id);
         if (!d.error) { delete following[p.user_id]; }
       } else {
-        var r = await db().from("follows").insert({ follower_id: me.id, followee_id: p.user_id });
-        if (!r.error) { following[p.user_id] = true; }
+        var r = await db().from("follows").insert({ follower_id: me.id, followee_id: p.user_id }).select("status").maybeSingle();
+        if (!r.error) { following[p.user_id] = (r.data && r.data.status) || "pending"; }
       }
       b.disabled = false;
-      b.textContent = following[p.user_id] ? "Following" : "Follow";
+      b.textContent = followLabel(p.user_id, fromFollowers);
       b.classList.toggle("on", !!following[p.user_id]);
       if (onChange) { onChange(); }
     });
@@ -131,8 +138,8 @@
   }
 
   async function counts() {
-    var a = await db().from("follows").select("*", { count: "exact", head: true }).eq("followee_id", me.id);
-    var b = await db().from("follows").select("*", { count: "exact", head: true }).eq("follower_id", me.id);
+    var a = await db().from("follows").select("*", { count: "exact", head: true }).eq("followee_id", me.id).eq("status", "accepted");
+    var b = await db().from("follows").select("*", { count: "exact", head: true }).eq("follower_id", me.id).eq("status", "accepted");
     return { followers: a.count || 0, following: b.count || 0 };
   }
 
@@ -173,7 +180,7 @@
     var sw = el("button", "sh-switch"); sw.type = "button"; sw.setAttribute("role", "switch");
     // ONE switch for everything (progress + day dump). Public only if both are on, so mixed old settings count as private.
     var isPub = !!profile.progress_public && !!profile.dump_public;
-    var ON = "Public: followers can see my progress and day dump", OFF = "Private: only you see them";
+    var ON = "Public account: anyone can follow you right away", OFF = "Private account: people send a request and you accept or deny";
     if (!isPub && (profile.progress_public || profile.dump_public)) {   // mixed old settings: make both private so the switch tells the truth
       profile.progress_public = false; profile.dump_public = false;
       db().from("profiles").update({ progress_public: false, dump_public: false }).eq("user_id", me.id).then(function () {}, function () {});
@@ -205,14 +212,14 @@
     paintList();
   }
   async function loadFollowing() {
-    var r = await db().from("follows").select("followee_id").eq("follower_id", me.id);
+    var r = await db().from("follows").select("followee_id,status").eq("follower_id", me.id);
     following = {};
-    (r.data || []).forEach(function (x) { following[x.followee_id] = true; });
+    (r.data || []).forEach(function (x) { following[x.followee_id] = x.status || "accepted"; });
   }
   async function paintList() {
     listBox.textContent = "";
     var col = tab === "following" ? "follower_id" : "followee_id", other = tab === "following" ? "followee_id" : "follower_id";
-    var r = await db().from("follows").select("follower_id,followee_id").eq(col, me.id);
+    var r = await db().from("follows").select("follower_id,followee_id").eq(col, me.id).eq("status", "accepted");
     var ids = (r.data || []).map(function (x) { return x[other]; });
     if (!ids.length) {
       listBox.appendChild(el("li", "sh-empty", tab === "following" ? "You are not following anyone yet. Search a username above." : "No followers yet. Share your @username with friends."));
@@ -222,7 +229,7 @@
     var rows = (pr.data || []).sort(function (a, b) { return (b.progress == null ? -1 : b.progress) - (a.progress == null ? -1 : a.progress); });
     listBox.textContent = "";
     rows.forEach(function (p) {
-      listBox.appendChild(personRow(p, followButton(p, function () { if (tab === "following") { paintList(); } paintAccount(); })));
+      listBox.appendChild(personRow(p, followButton(p, function () { if (tab === "following") { paintList(); } paintAccount(); }, tab === "followers")));
     });
   }
 
@@ -243,6 +250,156 @@
     resultsBox.appendChild(ul);
   }
 
+  /* ---------- notifications: the bell in the corner (needs sql/follow-requests.sql) ---------- */
+  var bell = null, bellDot = null, panel = null, notes = [], people = {}, panelOpen = false, shown = [], noteTimer = null, notesOk = true;
+  var INFO = { followed: 1, accepted: 1, denied: 1 };                 // these disappear once you have seen them; requests stay until you answer
+
+  function addNoteStyles() {
+    if (document.getElementById("shNoteCss")) { return; }
+    var st = el("style"); st.id = "shNoteCss";
+    st.textContent = ".sh-right{position:relative}.sh-tabs{padding-right:52px}"
+      + ".sh-bell{all:unset;position:absolute;top:12px;right:12px;z-index:5;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;background:rgba(128,128,128,.18);touch-action:manipulation;-webkit-tap-highlight-color:transparent}"
+      + ".sh-bell:hover,.sh-bell:focus-visible{background:rgba(128,128,128,.32)}"
+      + ".sh-bell i{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px \"DM Sans\",Arial,sans-serif;text-align:center;font-style:normal}"
+      + ".sh-bell i[hidden]{display:none}"
+      + ".sh-notif{position:absolute;top:56px;right:10px;z-index:30;width:min(380px,calc(100% - 20px));max-height:min(70vh,520px);overflow-y:auto;border-radius:18px;padding:12px;background:var(--wine,#4a0f1c);color:var(--text,#fff);border:1.5px solid var(--gold,#f2b93b);box-shadow:0 12px 40px rgba(0,0,0,.5)}"
+      + ".sh-notif[hidden]{display:none}.sh-notif h3{margin:0 0 8px;font-size:1.05rem}"
+      + ".sh-note{display:flex;flex-direction:column;gap:8px;padding:10px 4px;border-top:1px solid rgba(255,255,255,.12)}.sh-note:first-of-type{border-top:0}"
+      + ".sh-note p{margin:0;font-size:.92rem;line-height:1.35}.sh-note-btns{display:flex;gap:8px;flex-wrap:wrap}"
+      + ".sh-note button{all:unset;cursor:pointer;padding:7px 16px;border-radius:999px;font:700 .85rem \"DM Sans\",Arial,sans-serif;background:var(--gold,#f2b93b);color:#2b0a12;touch-action:manipulation}"
+      + ".sh-note button.alt{background:transparent;color:inherit;border:1.5px solid var(--gold,#f2b93b)}.sh-note button[disabled]{opacity:.6;cursor:default}"
+      + ".sh-note-empty{margin:6px 2px;opacity:.8;font-size:.9rem}";
+    document.head.appendChild(st);
+  }
+  function ago(iso) {
+    var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    return m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago";
+  }
+  function who(id) { var p = people[id]; return p ? (p.display_name && p.display_name !== p.username ? p.display_name + " (@" + p.username + ")" : "@" + p.username) : "Someone"; }
+  function noteText(n) {
+    var w = who(n.actor_id);
+    if (n.kind === "followed") { return w + " started following you 👀"; }
+    if (n.kind === "request") { return w + " wants to follow you. Accept?"; }
+    if (n.kind === "accepted") { return w + " accepted your follow request. You're in 🎉"; }
+    return w + " isn't accepting follow requests from you right now. No stress, it's not you, it's their vibe 💛";
+  }
+  function badgeCount() {
+    return notes.filter(function (n) { return n.kind === "request" || !n.seen_at; }).length;
+  }
+  function paintBell() { var c = badgeCount(); bellDot.hidden = !c; bellDot.textContent = c > 9 ? "9+" : String(c); bell.setAttribute("aria-label", "Notifications" + (c ? ", " + c + " new" : "")); }
+
+  async function loadNotes() {
+    if (!me || !profile || !notesOk) { return; }
+    var r = await db().from("notifications").select("id,actor_id,kind,created_at,seen_at").eq("user_id", me.id).order("created_at", { ascending: false }).limit(50);
+    if (r.error) { notesOk = false; return; }                         // table not there yet: the bell just stays quiet
+    var rows = r.data || [], gone = [];
+    if (!panelOpen) {                                                  // things you already looked at last time are gone now
+      gone = rows.filter(function (n) { return INFO[n.kind] && n.seen_at; }).map(function (n) { return n.id; });
+      if (gone.length) { db().from("notifications").delete().in("id", gone).then(function () {}, function () {}); }
+      rows = rows.filter(function (n) { return gone.indexOf(n.id) < 0; });
+      notes = rows;
+    } else {
+      var have = {}; notes.forEach(function (n) { have[n.id] = 1; });   // while the panel is open only add new ones at the top
+      rows.forEach(function (n) { if (!have[n.id]) { notes.unshift(n); } });
+      notes = notes.filter(function (n) { return n.kind === "request" ? rows.some(function (x) { return x.id === n.id; }) || n.local : true; });
+    }
+    var need = notes.map(function (n) { return n.actor_id; }).filter(function (id) { return !people[id]; });
+    if (need.length) {
+      var pr = await db().from("public_profiles").select("user_id,username,display_name").in("user_id", need);
+      (pr.data || []).forEach(function (p) { people[p.user_id] = p; });
+    }
+    paintBell();
+    if (panelOpen) { paintPanel(); }
+  }
+
+  function noteRow(n) {
+    var row = el("div", "sh-note");
+    var line = el("p", "", n.text || noteText(n)); row.appendChild(line);
+    row.appendChild(el("p", "sh-note-empty", ago(n.created_at)));
+    var btns = el("div", "sh-note-btns");
+    var other = n.actor_id;
+    function followBack() {
+      var fb = el("button", following[other] ? "alt" : "", followLabel(other, true)); fb.type = "button";
+      fb.addEventListener("click", async function () {
+        fb.disabled = true;
+        if (following[other]) {
+          var d = await db().from("follows").delete().eq("follower_id", me.id).eq("followee_id", other);
+          if (!d.error) { delete following[other]; }
+        } else {
+          var r = await db().from("follows").insert({ follower_id: me.id, followee_id: other }).select("status").maybeSingle();
+          if (!r.error) { following[other] = (r.data && r.data.status) || "pending"; }
+        }
+        fb.disabled = false; fb.textContent = followLabel(other, true); fb.className = following[other] ? "alt" : "";
+        paintAccount(); if (tab === "following") { paintList(); }
+      });
+      return fb;
+    }
+    if (n.kind === "followed" || n.kind === "acceptedByMe") { btns.appendChild(followBack()); }
+    if (n.kind === "request") {
+      var yes = el("button", "", "Accept"), no = el("button", "alt", "Deny"); yes.type = "button"; no.type = "button";
+      yes.addEventListener("click", async function () {
+        yes.disabled = true; no.disabled = true;
+        var r = await db().from("follows").update({ status: "accepted" }).eq("follower_id", other).eq("followee_id", me.id);
+        if (r.error) { yes.disabled = false; no.disabled = false; line.textContent = "Could not accept. Try again."; return; }
+        n.kind = "acceptedByMe"; n.seen_at = new Date().toISOString(); n.text = who(other) + " is now following you ✓";
+        paintBell(); paintPanel(); paintAccount(); if (tab === "followers") { paintList(); }
+      });
+      no.addEventListener("click", async function () {
+        yes.disabled = true; no.disabled = true;
+        var r = await db().from("follows").delete().eq("follower_id", other).eq("followee_id", me.id);
+        if (r.error) { yes.disabled = false; no.disabled = false; line.textContent = "Could not deny. Try again."; return; }
+        notes = notes.filter(function (x) { return x !== n; });
+        paintBell(); paintPanel();
+      });
+      btns.appendChild(yes); btns.appendChild(no);
+    }
+    if (btns.children.length) { row.appendChild(btns); }
+    return row;
+  }
+  function paintPanel() {
+    panel.textContent = "";
+    panel.appendChild(el("h3", "", "Notifications"));
+    if (!notes.length) { panel.appendChild(el("p", "sh-note-empty", "Nothing new. Go touch some grass 🌱")); return; }
+    notes.forEach(function (n) { panel.appendChild(noteRow(n)); });
+  }
+  function openPanel() {
+    panelOpen = true; panel.hidden = false; bell.setAttribute("aria-expanded", "true");
+    paintPanel();
+    var now = new Date().toISOString();
+    shown = notes.filter(function (n) { return INFO[n.kind] && !n.seen_at; }).map(function (n) { return n.id; });
+    notes.forEach(function (n) { if (INFO[n.kind]) { n.seen_at = n.seen_at || now; } });
+    if (shown.length) { db().from("notifications").update({ seen_at: now }).in("id", shown).then(function () {}, function () {}); }
+    paintBell();
+  }
+  function closePanel() {
+    if (!panelOpen) { return; }
+    panelOpen = false; panel.hidden = true; bell.setAttribute("aria-expanded", "false");
+    clearSeen();
+  }
+  function clearSeen() {                                   // seen "followed / accepted / denied" notes vanish when you close the bell or leave the screen
+    var ids = notes.filter(function (n) { return INFO[n.kind] && n.seen_at && !n.local; }).map(function (n) { return n.id; });
+    notes = notes.filter(function (n) { return !(INFO[n.kind] && n.seen_at) && n.kind !== "acceptedByMe"; });
+    if (ids.length && me) { db().from("notifications").delete().in("id", ids).then(function () {}, function () {}); }
+    if (bell) { paintBell(); }
+  }
+  function setupBell() {
+    if (bell) { return; }
+    var host = document.querySelector(".sh-right"); if (!host) { return; }
+    addNoteStyles();
+    bell = el("button", "sh-bell", "🔔"); bell.type = "button"; bell.title = "Notifications"; bell.setAttribute("aria-haspopup", "true"); bell.setAttribute("aria-expanded", "false");
+    bellDot = el("i", "", "0"); bellDot.hidden = true; bell.appendChild(bellDot);
+    panel = el("div", "sh-notif"); panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-label", "Notifications");
+    host.appendChild(bell); host.appendChild(panel);
+    bell.addEventListener("click", function (e) { e.stopPropagation(); if (panelOpen) { closePanel(); } else { loadNotes().then(openPanel); } });
+    document.addEventListener("click", function (e) { if (!e.target.isConnected) { return; } if (panelOpen && !panel.contains(e.target) && e.target !== bell) { closePanel(); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePanel(); } });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { if (panelOpen) { panelOpen = false; panel.hidden = true; } clearSeen(); } });
+    window.addEventListener("pagehide", function () { clearSeen(); });
+    clearInterval(noteTimer);
+    noteTimer = setInterval(function () { if (document.visibilityState === "visible") { loadNotes(); } }, 20000);
+    loadNotes();
+  }
+
   /* ---------- start ---------- */
   async function boot() {
     if (!(await loadProfile())) { return; }
@@ -259,6 +416,7 @@
     await loadFollowing();
     await paintAccount();
     await paintList();
+    setupBell();
   }
 
   tabFollowing.addEventListener("click", function () { setTab("following"); });

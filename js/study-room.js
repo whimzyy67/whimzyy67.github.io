@@ -559,7 +559,7 @@
   function openInvite() {
     var box = $("stInviteList"); box.textContent = ""; $("stInvite").hidden = false;
     box.appendChild(el("li", "st-empty", "Loading…"));
-    client.from("follows").select("followee_id").eq("follower_id", me.id).then(function (r) {
+    client.from("follows").select("followee_id").eq("follower_id", me.id).eq("status", "accepted").then(function (r) {
       var ids = ((r && r.data) || []).map(function (x) { return x.followee_id; });
       if (!ids.length) { box.textContent = ""; box.appendChild(el("li", "st-empty", "You are not following anyone yet. Find homies in Search Homies first.")); return null; }
       return client.from("public_profiles").select("user_id,username,display_name").in("user_id", ids);
