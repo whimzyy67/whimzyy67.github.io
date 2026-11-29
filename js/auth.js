@@ -244,6 +244,45 @@
   function needsName(u) {
     return !!(u && !u.is_anonymous && !(u.user_metadata && u.user_metadata.name_set));
   }
+  /* People who signed in with just a username (before PINs) are asked to set their 4-number PIN */
+  var pinBox = null;
+  function needsPin(u) {
+    if (!u || u.is_anonymous || String(u.email || "").indexOf(FAKE) < 0) { return false; }
+    if (u.user_metadata && u.user_metadata.pin_set) { return false; }
+    try { if (sessionStorage.getItem("whimzyy-ext-pin-later")) { return false; } } catch (e) { /* ignore */ }
+    return true;
+  }
+  function pinPrompt(u) {
+    if (pinBox || !client || !document.body) { return; }
+    var username = String(u.email || "").replace(FAKE, "");
+    pinBox = el("div", "acct-overlay open"); pinBox.id = "wzPinPrompt";
+    var card = el("div", "acct-card");
+    card.appendChild(el("h2", "", "Set your PIN 🔐"));
+    card.appendChild(el("p", "acct-sub", "Hey " + username + "! Right now your account is protected by your username only, so anyone who knows it could log in as you. Choose a 4-number PIN to lock it. You will use it every time you log in."));
+    var form = el("form", "acct-form");
+    var a = pinField("New 4-number PIN", "new-password"), b = pinField("Confirm PIN (write it again)", "new-password");
+    var m = el("p", "acct-msg", "");
+    var go = el("button", "acct-btn-main", "Save my PIN"); go.type = "submit";
+    var later = el("button", "acct-link", "Remind me later"); later.type = "button";
+    form.appendChild(a); form.appendChild(b); form.appendChild(m); form.appendChild(go); form.appendChild(later);
+    card.appendChild(form); pinBox.appendChild(card); document.body.appendChild(pinBox);
+    function done() { if (pinBox) { pinBox.remove(); pinBox = null; } }
+    later.addEventListener("click", function () { try { sessionStorage.setItem("whimzyy-ext-pin-later", "1"); } catch (e) { /* ignore */ } done(); });
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var pin = a.input.value;
+      if (!/^\d{4}$/.test(pin)) { m.textContent = "Your PIN must be exactly 4 numbers."; m.className = "acct-msg bad"; return; }
+      if (pin !== b.input.value) { m.textContent = "The two PINs do not match. Write the same 4 numbers again."; m.className = "acct-msg bad"; return; }
+      go.disabled = true; m.textContent = ""; m.className = "acct-msg";
+      var r = await client.auth.updateUser({ password: "wz-" + username + "-" + pin, data: { pin_set: true } });
+      if (r.error) { go.disabled = false; m.textContent = friendly(r.error); m.className = "acct-msg bad"; return; }
+      if (r.data && r.data.user) { current = r.data.user; window.WhimzyyAuth.user = current; }
+      m.textContent = "PIN saved ✓ Use it next time you log in.";
+      setTimeout(done, 1200);
+    });
+    setTimeout(function () { a.input.focus(); }, 50);
+  }
+
   function setUser(u) {
     if (u && u.is_anonymous) {            // guest accounts no longer exist: an old guest session is ended and must log in
       if (client) { client.auth.signOut().then(function () { clearLocal(); location.reload(); }, function () {}); }
@@ -253,6 +292,7 @@
     window.WhimzyyAuth.user = u; window.WhimzyyAuth.loaded = true;
     try { window.dispatchEvent(new CustomEvent("whimzyy-auth", { detail: { user: u } })); } catch (e) { /* ignore */ }
     if (u && client) { setTimeout(function () { publishProgress(false); }, 3000); }
+    if (needsPin(u)) { setTimeout(function () { if (needsPin(current)) { pinPrompt(current); } }, 1200); }
     askName = needsName(u);
     if (u && gate) { gate = false; if (!askName) { closeModal(); } }
     if (askName) { openModal(); }
@@ -444,10 +484,15 @@
         r = await client.auth.updateUser({ email: email, password: password, data: { display_name: username, name_set: true } });
         if (!r.error) { say("Saved! If asked, confirm the link we emailed you."); setUser(r.data.user); btn.disabled = false; return; }
       } else if (signup) {
-        r = await client.auth.signUp({ email: email, password: password, options: { data: { display_name: username, name_set: true } } });
+        r = await client.auth.signUp({ email: email, password: password, options: { data: { display_name: username, name_set: true, pin_set: true } } });
         if (!r.error && !r.data.session) { say("That username may be taken, or sign-up needs one setting changed (turn off Confirm email in Supabase). Try another username.", true); btn.disabled = false; return; }
       } else {
         r = await client.auth.signInWithPassword({ email: email, password: password });
+        if (r.error && /invalid login|credentials/i.test((r.error.message || "") + " " + (r.error.code || ""))) {
+          // accounts made before PINs existed have no PIN yet: let them in once, then they must set one
+          var old = await client.auth.signInWithPassword({ email: email, password: "wz-" + username + "-login-v1" });
+          if (!old.error) { r = old; try { sessionStorage.removeItem("whimzyy-ext-pin-later"); } catch (e2) { /* ignore */ } }
+        }
       }
       if (r.error) {
         var em = (r.error.message || "") + " " + (r.error.code || "");
