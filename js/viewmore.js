@@ -15,6 +15,8 @@
   var TARGETS = [
     { card: ".todo-card",   list: ".todo-list" },
     { card: ".widget-todo", list: ".w-todo-list" },
+    { card: ".history-card", list: ".entry-list, .session-list" },   // My Day "Previous entries" and Focus "History"
+    { card: ".stretch-card", list: ".stretch-list" },                // Wellness stretches
     { card: ".gw-boards",   list: ".gw-strip", wide: true }
   ];
 
@@ -29,7 +31,7 @@
     ".vm-backdrop{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.62)}",
     ".vm-expanded{position:fixed !important;z-index:901;left:max(4vw,calc(50vw - 380px)) !important;right:max(4vw,calc(50vw - 380px)) !important;top:8vh !important;bottom:8vh !important;",
     "width:auto !important;height:auto !important;max-height:none !important;transform:none !important;margin:0 !important;overflow:hidden !important;display:flex !important;flex-direction:column;",
-    "padding:22px 26px 24px !important;box-shadow:0 0 40px rgba(0,0,0,.6),0 0 0 2px var(--gold,#F2B83D) !important;animation:none !important}",
+    "padding:22px 26px 24px !important;box-shadow:0 0 40px rgba(0,0,0,.6),0 0 0 3px var(--gold,#F2B83D) !important;animation:none !important}",
     ".vm-expanded .vm-list{flex:1 1 auto !important;min-height:0 !important;max-height:none !important;overflow-y:auto !important}",
     ".vm-expanded .vm-list.vm-wide{flex-wrap:wrap !important;overflow-x:hidden !important;align-content:flex-start}",
     ".vm-close{align-self:flex-end;flex:0 0 auto;margin:-6px -8px 8px 8px;border:0;cursor:pointer;padding:7px 16px;border-radius:999px;background:var(--gold,#F2B83D);color:var(--bg,#1F0508);font:800 14px 'DM Sans',Arial,sans-serif}",

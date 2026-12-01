@@ -349,7 +349,7 @@
 .dv-card.dv-expanded{
     position: fixed !important; z-index: 100; inset: 8vh max(4vw, calc(50vw - 380px)) !important;
     width: auto !important; height: auto !important; max-height: none !important; overflow-y: auto !important;
-    padding: 24px 28px 28px; background-color: var(--marron-red); box-shadow: 0 0 40px rgba(0,0,0,.6), 0 0 0 2px var(--gold, #F2B83D);
+    padding: 24px 28px 28px; background-color: var(--marron-red); box-shadow: 0 0 40px rgba(0,0,0,.6), 0 0 0 3px var(--gold, #F2B83D);
     animation: none !important;
 }
 .dv-card.dv-expanded .dv-list, .dv-card.dv-expanded .dv-body, .dv-card.dv-expanded .dd-strip{ max-height: none !important; overflow: visible; }
