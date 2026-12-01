@@ -27,7 +27,7 @@
     ".vm-has-more > .vm-more:hover{text-decoration:underline}",
     ".vm-has-more > .vm-more[hidden]{display:none}",
     ".vm-has-more:not(.vm-expanded) .vm-list{overflow:hidden !important}",
-    ".vm-has-more:not(.vm-expanded){padding-bottom:34px}",
+    ".vm-has-more:not(.vm-expanded){padding-bottom:34px;outline:2px solid color-mix(in srgb,var(--gold,#F2B83D) 75%,transparent);outline-offset:-2px}",
     ".vm-backdrop{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.62)}",
     ".vm-expanded{position:fixed !important;z-index:901;left:max(4vw,calc(50vw - 380px)) !important;right:max(4vw,calc(50vw - 380px)) !important;top:8vh !important;bottom:8vh !important;",
     "width:auto !important;height:auto !important;max-height:none !important;transform:none !important;margin:0 !important;overflow:hidden !important;display:flex !important;flex-direction:column;",

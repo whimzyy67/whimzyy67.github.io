@@ -373,3 +373,9 @@
     .dv-col:nth-child(3) .dv-dump{ flex: 1.25 1 0; }
     .dv-col:nth-child(3) .dv-vision{ flex: 1 1 0; }
 }
+
+/* Cards that have a "View more" get a gold border (not too thick, not too thin) */
+.dv-card.dv-has-more:not(.dv-expanded){
+    outline: 2px solid color-mix(in srgb, var(--gold, #F2B83D) 75%, transparent);
+    outline-offset: -2px;
+}
