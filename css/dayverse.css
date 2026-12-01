@@ -363,3 +363,7 @@
 
 .dv-card.dv-has-more{ padding-bottom: 30px; }
 .dv-card.dv-has-more.dv-expanded{ padding-bottom: 28px; }
+
+/* Journal card opened full size: keep the soft beige so the wine-red text stays readable */
+.dv-card.dv-soft.dv-expanded{ background-color: var(--warm-beige); color: var(--wine); }
+.dv-card.dv-soft.dv-expanded h2{ color: var(--wine); }
