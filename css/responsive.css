@@ -1133,6 +1133,7 @@ html.has-tabbar .dv-day{ order: 4; }
 html.has-tabbar .dv-parking{ order: 5; }
 html.has-tabbar .dv-soft{ order: 6; }
 html.has-tabbar .dv-tasks{ order: 7; }
+html.has-tabbar .dv-vision{ order: 8; }
 
 
 /* ---------- 8. The "View" dropdown cards ---------- */

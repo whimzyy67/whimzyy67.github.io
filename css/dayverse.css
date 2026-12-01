@@ -367,3 +367,9 @@
 /* Journal card opened full size: keep the soft beige so the wine-red text stays readable */
 .dv-card.dv-soft.dv-expanded{ background-color: var(--warm-beige); color: var(--wine); }
 .dv-card.dv-soft.dv-expanded h2{ color: var(--wine); }
+
+/* Right column: Day dump gets a little more room than Vision board updates */
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    .dv-col:nth-child(3) .dv-dump{ flex: 1.25 1 0; }
+    .dv-col:nth-child(3) .dv-vision{ flex: 1 1 0; }
+}

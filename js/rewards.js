@@ -43,7 +43,7 @@
   (function () {
     var me = document.currentScript && document.currentScript.src;
     if (!me) { return; }
-    ["pagefx.js", "mobile-nav.js", "study.js"].forEach(function (name) {
+    ["pagefx.js", "mobile-nav.js", "study.js", "viewmore.js"].forEach(function (name) {
       var url = me.replace(/rewards\.js(\?.*)?$/, name);
       var attr = document.currentScript.getAttribute("src").replace(/rewards\.js(\?.*)?$/, name);
       try { document.write('<script src="' + attr + '"><\/script>'); }

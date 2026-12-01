@@ -5,6 +5,7 @@ const MOODS_KEY = "whimzyy-moods";            // wellness page: { "2026-11-12": 
 const MANIFEST_KEY = "whimzyy-manifest";      // my-day page: [{ id, text, created, target: "2026-12-01" }]
 const JOURNAL_KEY = "whimzyy-journal";        // myday.js: [{ id, text, created, edited }]
 const PARKING_KEY = "whimzyy-parking-notes";  // focus.js: [{ id, text, created, task }]
+const VISION_KEY = "whimzyy-vision-done";    // growth.js: { "<picture path>": { at, tag, board, bid } }
 const TASK_LIST_KEY = "whimzyy-tasks";        // tasks.js: [{ text, done, doneAt }]
 
 // the six moods from My Day (the saved word on the left, what to show on the right)
@@ -29,6 +30,7 @@ const taskList = document.getElementById("taskList");
 const energyBox = document.getElementById("energyBox");
 const journalList = document.getElementById("journalList");
 const parkingList = document.getElementById("parkingList");
+const visionList = document.getElementById("visionList");
 
 // STARS
 const starList = document.getElementById("starList");
@@ -258,6 +260,27 @@ function render() {
   });
   if (parked.length === 0) {
     addEmpty(parkingList, "Nothing parked this day ✨");
+  }
+
+  /* --- Vision board updates: visions you ticked as fulfilled on this day --- */
+  let visionDone = {};
+  try { visionDone = JSON.parse(localStorage.getItem(VISION_KEY)) || {}; } catch (error) { visionDone = {}; }
+  const fulfilled = Object.keys(visionDone).map(function (path) {
+    return visionDone[path];
+  }).filter(function (v) {
+    return v && v.at && onViewedDay(v.at);
+  }).sort(function (a, b) {
+    return a.at - b.at;
+  });
+
+  visionList.textContent = "";
+  fulfilled.forEach(function (v) {
+    addEntry(visionList,
+      "🌟 " + (v.tag ? v.tag : "A vision") + " came true",
+      (v.board || "Vision board") + " · " + timeText(v.at));
+  });
+  if (fulfilled.length === 0) {
+    addEmpty(visionList, "No visions fulfilled this day ✨");
   }
 
   /* --- Stars earned (and spent) --- */

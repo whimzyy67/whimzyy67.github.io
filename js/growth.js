@@ -191,6 +191,21 @@
     state.busy = false; paintModal();
   }
 
+  /* ---------- fulfilled visions (saved in this browser and synced with your account like everything else) ----------
+     "whimzyy-vision-done" = { "<picture path>": { at: time ticked, tag: "the tag", board: "board title", bid: "board id" } }
+     Dayverse reads the same key to show "Vision board updates". */
+  var DONE_KEY = "whimzyy-vision-done";
+  function readDone() {
+    try { var o = JSON.parse(localStorage.getItem(DONE_KEY)); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; }
+    catch (e) { return {}; }
+  }
+  function writeDone(o) { try { localStorage.setItem(DONE_KEY, JSON.stringify(o)); } catch (e) {} }
+  function doneCount(b) { var d = readDone(); return (b.items || []).filter(function (x) { return d[x.path]; }).length; }
+  function progressText(b) {
+    var n = (b.items || []).length, c = doneCount(b);
+    return c === n && n > 0 ? "🎉 All " + n + " fulfilled" : "✓ " + c + " of " + n + " fulfilled";
+  }
+
   /* ---------- the saved boards ---------- */
   async function signed(items) {
     var r = await auth.client.storage.from(BUCKET).createSignedUrls(items.map(function (x) { return x.path; }), 3600);
@@ -226,6 +241,7 @@
       card.appendChild(grid);
       card.appendChild(el("p", "gw-board-title", b.title || "Vision board"));
       card.appendChild(el("p", "gw-board-date", dateText(b.created_at)));
+      card.appendChild(el("p", "gw-board-prog", progressText(b)));
       card.addEventListener("click", function () { openBoard(b); });
       strip.appendChild(card);
     });
@@ -251,13 +267,32 @@
     viewer.textContent = "";
     var sheet = el("div", "gw-sheet");
     sheet.appendChild(el("h2", "", b.title || "Vision board"));
-    sheet.appendChild(el("p", "", "Made on " + dateText(b.created_at)));
+    var sub = el("p", "", "");
+    function paintSub() { sub.textContent = "Made on " + dateText(b.created_at) + "  ·  " + progressText(b); }
+    paintSub();
+    sheet.appendChild(sub);
+    sheet.appendChild(el("p", "gw-hint", "Tick a picture when that vision comes true. Ticked ones show up in your Dayverse."));
     var collage = el("div", "gw-collage");
     (b.items || []).forEach(function (x) {
       var fig = el("figure", "gw-piece");
       var img = el("img"); img.alt = x.tag || ""; img.src = b._urls[x.path] || "";
       fig.appendChild(img);
       if (x.tag) { fig.appendChild(el("figcaption", "", x.tag)); }
+      // the "fulfilled" tick box
+      var lab = el("label", "gw-check");
+      var box = el("input"); box.type = "checkbox"; box.setAttribute("aria-label", "Mark this vision as fulfilled");
+      var done0 = readDone()[x.path];
+      box.checked = !!done0; fig.classList.toggle("gw-done", !!done0);
+      lab.appendChild(box); lab.appendChild(el("span", "", "Fulfilled"));
+      box.addEventListener("change", function () {
+        var all = readDone();
+        if (box.checked) { all[x.path] = { at: Date.now(), tag: (x.tag || "").trim(), board: b.title || "Vision board", bid: b.id }; }
+        else { delete all[x.path]; }
+        writeDone(all);
+        fig.classList.toggle("gw-done", box.checked);
+        paintSub(); paintStrip();
+      });
+      fig.appendChild(lab);
       collage.appendChild(fig);
     });
     sheet.appendChild(collage);

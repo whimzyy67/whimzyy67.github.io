@@ -187,7 +187,8 @@
     "wellness": [{ sel: ".stretch-card",  show: "Open", hide: "Close" }],
     "dayverse": [{ sel: ".dv-parking", show: "View", hide: "Hide" },
                  { sel: ".dv-soft",    show: "View", hide: "Hide" },
-                 { sel: ".dv-tasks",   show: "View", hide: "Hide" }],
+                 { sel: ".dv-tasks",   show: "View", hide: "Hide" },
+                 { sel: ".dv-vision",  show: "View", hide: "Hide" }],
     "about-us": [{ sel: ".story-card", show: "View", hide: "Close ✕" },
                  { sel: ".howto-card", show: "View", hide: "Close ✕" }]
   };
