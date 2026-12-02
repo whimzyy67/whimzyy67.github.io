@@ -465,4 +465,5 @@ body.hb-body .content{ box-sizing: border-box; display: flex; flex-direction: co
     body.no-chrome:has(.dv-page),
     body.no-chrome:has(.prod-wrap){ --home-width: min(calc(100vw - 72px), 1900px); }
     body.hb-body .hb-page{ max-width: var(--home-width); }
+    body.hb-body, body.no-chrome:has(.dv-page), body.no-chrome:has(.prod-wrap){ padding-left: 0; }
 }
