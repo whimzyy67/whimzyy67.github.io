@@ -34,6 +34,29 @@
     return (m.name_set && m.display_name) || ((u && u.email) || "Homie").split("@")[0];
   }
 
+  /* ---------- profile pictures ----------
+     The picture is squeezed to a small square (256 px) and saved as text in profiles.avatar (see sql/profile-picture.sql).
+     Everyone who can see your profile sees it; without a picture the first letter of the name is shown. */
+  function paintAvatar(div, p) {
+    var a = p && p.avatar;
+    if (a) { div.style.backgroundImage = 'url("' + a + '")'; div.style.backgroundSize = "cover"; div.style.backgroundPosition = "center"; div.textContent = ""; div.classList.add("has-pic"); }
+    return div;
+  }
+  function squarePicture(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+        var c = document.createElement("canvas"); c.width = c.height = 256;
+        c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("That file is not a picture.")); };
+      img.src = url;
+    });
+  }
+
   /* one person as a row: avatar, name, @username, and progress (or a lock) */
   function personRow(p, extra) {
     var row = el("li", "sh-row");
@@ -43,7 +66,7 @@
       if (e.target.closest("button")) { return; }
       if (window.WzDump) { window.WzDump.openGallery({ userId: p.user_id, name: p.display_name || p.username, isMe: false }); }
     });
-    row.appendChild(el("div", "sh-avatar small", (p.display_name || p.username || "?").charAt(0)));
+    row.appendChild(paintAvatar(el("div", "sh-avatar small", (p.display_name || p.username || "?").charAt(0)), p));
     var id = el("div", "sh-id");
     id.appendChild(el("h2", "", p.display_name || p.username));
     id.appendChild(el("p", "", "@" + p.username));
@@ -147,10 +170,34 @@
     var c = await counts();
     var p = auth.computeProgress();
     accountBox.textContent = "";
-    accountBox.appendChild(el("div", "sh-avatar", (profile.display_name || profile.username).charAt(0)));
+    var av = paintAvatar(el("div", "sh-avatar", (profile.display_name || profile.username).charAt(0)), profile);
+    av.classList.add("sh-avatar-edit"); av.title = "Change your profile picture"; av.setAttribute("role", "button"); av.tabIndex = 0;
+    accountBox.appendChild(av);
     var id = el("div", "sh-id");
     id.appendChild(el("h2", "", profile.display_name || profile.username));
     id.appendChild(el("p", "", "@" + profile.username));
+    // change / remove the profile picture
+    var picRow = el("p", "sh-pic-row");
+    var file = el("input"); file.type = "file"; file.accept = "image/*"; file.hidden = true;
+    var chg = el("button", "sh-pic-btn", profile.avatar ? "📷 Change photo" : "📷 Add photo"); chg.type = "button";
+    var msg = el("span", "sh-pic-msg", "");
+    picRow.appendChild(chg);
+    if (profile.avatar) { var rem = el("button", "sh-pic-btn", "Remove"); rem.type = "button"; picRow.appendChild(rem); rem.addEventListener("click", function () { savePicture(null); }); }
+    picRow.appendChild(msg); picRow.appendChild(file);
+    id.appendChild(picRow);
+    async function savePicture(dataUrl) {
+      msg.textContent = "Saving...";
+      var r = await db().from("profiles").update({ avatar: dataUrl }).eq("user_id", me.id);
+      if (r.error) { msg.textContent = "Could not save the picture (" + (r.error.message || "try again") + ")"; return; }
+      profile.avatar = dataUrl; paintAccount();
+    }
+    chg.addEventListener("click", function () { file.click(); });
+    av.addEventListener("click", function () { file.click(); });
+    av.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
+    file.addEventListener("change", async function () {
+      var f = file.files && file.files[0]; if (!f) { return; }
+      try { msg.textContent = "Preparing..."; await savePicture(await squarePicture(f)); } catch (err) { msg.textContent = err.message; }
+    });
     accountBox.appendChild(id);
     var ring = el("div", "sh-ring"); ring.style.setProperty("--p", p.overall);
     ring.setAttribute("role", "img"); ring.setAttribute("aria-label", "Overall progress " + p.overall + " percent");

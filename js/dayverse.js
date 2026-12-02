@@ -386,9 +386,9 @@ render();
   var cards = [];
   var open = null;                      // { card, holder, back }
 
-  // every card gets "View more", except Feeling check-in and Stars earned
+  // every card gets "View more", except Feeling check-in
   function wanted(card) {
-    return !card.classList.contains("dv-stars") && !card.querySelector("#moodBox");
+    return !card.querySelector("#moodBox");
   }
 
   function refresh(card) {
@@ -457,4 +457,20 @@ render();
     setTimeout(function () { var extra = document.querySelectorAll(".dv-card"); if (extra.length !== cards.length) { init(); } }, 600);
   });
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); } else { init(); }
+})();
+
+/* On desktop the Vision board updates card sits in the top right block (under Manifestation);
+   on phones and tablets it stays down in the last column. */
+(function () {
+  var vision = document.querySelector(".dv-vision");
+  var topRight = document.querySelector(".dv-top-right");
+  var lastCol = document.querySelector(".dv-cols .dv-col:last-child");
+  if (!vision || !topRight || !lastCol) { return; }
+  var desktop = window.matchMedia("(min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px)))");
+  function place() {
+    var target = desktop.matches ? topRight : lastCol;
+    if (vision.parentNode !== target) { target.appendChild(vision); }
+  }
+  place();
+  if (desktop.addEventListener) { desktop.addEventListener("change", place); } else { desktop.addListener(place); }
 })();

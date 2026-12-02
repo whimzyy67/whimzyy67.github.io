@@ -1077,3 +1077,25 @@
     }
   });
 })();
+
+
+/* ---------- New day, new start ----------
+   If a page is left open past 12:00 am, it reloads itself so everything for the new day starts blank
+   (mood, water, day dump, manifest, today's numbers...). Old days stay safe in Dayverse, and the to-do list keeps
+   tasks you have not ticked (only tasks finished on an earlier day are hidden).
+   It never reloads the pages where a timer or a room may be running, and never while you are typing. */
+(function () {
+  "use strict";
+  var KEEP = /(focus|work-space|study|detox)/i;
+  if (KEEP.test(location.pathname)) { return; }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }
+  var loadedOn = today();
+  function check() {
+    if (today() === loadedOn) { return; }
+    var a = document.activeElement;
+    if (a && /^(input|textarea|select)$/i.test(a.tagName)) { return; }       // finish typing first, then it refreshes
+    location.reload();
+  }
+  setInterval(check, 20000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { check(); } });
+})();

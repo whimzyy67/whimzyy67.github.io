@@ -446,3 +446,23 @@ body.hb-body .content{ box-sizing: border-box; display: flex; flex-direction: co
 .gw-piece.gw-done img{ filter: saturate(.55) brightness(.85); }
 .gw-piece.gw-done .gw-check{ background: #2e7d3a; }
 .gw-piece.gw-done .gw-check span::before{ content: "✓ "; }
+
+/* ---------- profile pictures ---------- */
+.sh-avatar.has-pic{ background-color: #000; }
+.sh-avatar-edit{ cursor: pointer; position: relative; }
+.sh-avatar-edit:hover{ box-shadow: 0 0 0 3px var(--gold, #F2B83D); }
+.sh-pic-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px !important; }
+.sh-pic-btn{
+    border: 1px solid rgba(243,231,211,.4); background: transparent; color: var(--warm-beige, #F3E7D3); cursor: pointer;
+    padding: 3px 10px; border-radius: 999px; font: 700 12px "DM Sans", Arial, sans-serif;
+}
+.sh-pic-btn:hover{ background: rgba(255,255,255,.1); }
+.sh-pic-msg{ font-size: 12px; opacity: .85; }
+
+/* ---------- Day Verse, Productivity and Habits have no sidebar, so they use the full width of the screen (desktop) ---------- */
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    body.hb-body,
+    body.no-chrome:has(.dv-page),
+    body.no-chrome:has(.prod-wrap){ --home-width: min(calc(100vw - 72px), 1900px); }
+    body.hb-body .hb-page{ max-width: var(--home-width); }
+}

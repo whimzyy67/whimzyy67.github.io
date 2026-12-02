@@ -556,3 +556,17 @@
 .greeting-date{
     font-size: 13px;
 }
+/* ===== Desktop: To-do list on TOP (takes the free height); Day Dump and Manifest it go to the BOTTOM ===== */
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    .left-side{
+        grid-template-rows: minmax(0, 1fr) auto;           /* row 1 = to-do list, row 2 = Day Dump + Manifest it */
+    }
+    .left-side .todo-card{ grid-column: 1 / -1; grid-row: 1; }
+    .left-side .greeting-card{ grid-column: 1; grid-row: 2; }   /* becomes Day Dump */
+    .left-side .mood-card{ grid-column: 2; grid-row: 2; }       /* becomes Manifest it */
+}
+/* medium laptop screens (the two small cards stack): to-do, then Day Dump, then Manifest it */
+@media (min-width: 901px) and (max-width: 1100px) and (not ((hover: none) and (pointer: coarse))){
+    .left-side{ grid-template-rows: minmax(0, 1fr) auto auto; }
+    .left-side .mood-card{ grid-column: 1; grid-row: 3; }
+}

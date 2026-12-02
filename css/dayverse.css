@@ -322,15 +322,33 @@
     .dv-col > .dv-card{ min-height: 0; overflow: hidden; }
     .dv-col > .dv-card:only-child{ flex: 1; }
     .dv-col .dv-card:not(:only-child){ flex: 1 1 0; }
-    .dv-col:nth-child(1) .dv-day{ flex: 0 0 auto; }
+    .dv-col:nth-child(1) .dv-day{ flex: 1 1 0; }
     .dv-col:nth-child(1) .dv-parking{ flex: 1 1 0; }
-    /* Stars earned: sits under Feeling + Manifestation, as wide as both together */
-    /* Feeling and Manifestation: a fixed row height, so neither one grows when the other has more content */
-    .dv-top-right{ grid-template-rows: clamp(170px, 30vh, 270px) auto; }
-    .dv-top-right > .dv-card:not(.dv-stars){ min-height: 0; overflow: hidden; }
-    .dv-top-right .dv-stars{ grid-column: 1 / -1; padding: 12px 18px; }
-    .dv-top-right .dv-stars h2{ margin: 0 0 4px; font-size: 20px; }
-    .dv-top-right .dv-stars .dv-list{ max-height: 56px; overflow: hidden; }
+    /* TOP: left 35% = heading, subtitle, date, calendar and Share (one group); right 65% = 2 x 2 cards:
+         Feeling check-in | Stars earned
+         Manifestation    | Vision board updates                                                      */
+    .dv-top{ grid-template-columns: 35% minmax(0, 1fr); align-items: center; }
+    .dv-header{ align-self: center; }
+    /* calendar goes on its own line under the date row, then the Share button under it */
+    .dv-datebar input[type="date"]{ flex: 0 0 100%; max-width: 230px; box-sizing: border-box; }
+    .dv-header .dv-share{ margin-top: 14px; }
+    .dv-top-right{ grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, clamp(120px, 18vh, 190px)); }
+    .dv-top-right > .dv-card{ min-height: 0; overflow: hidden; }
+    .dv-top-right > :nth-child(1){ order: 1; }      /* Feeling check-in */
+    .dv-top-right > .dv-card.dv-stars{ order: 2; grid-column: auto; padding: 12px 18px; display: flex; flex-direction: column; }
+    .dv-top-right > :nth-child(2){ order: 3; }      /* Manifestation */
+    .dv-top-right > .dv-vision{ order: 4; }
+    .dv-top-right .dv-stars h2{ margin: 0 0 6px; font-size: 20px; flex: 0 0 auto; }
+    .dv-top-right .dv-stars .dv-list{ flex: 1 1 auto; min-height: 0; max-height: none; overflow: hidden; gap: 6px; }
+    .dv-top-right .dv-stars .dv-entry{ padding-bottom: 6px; }
+    .dv-top-right .dv-stars .dv-text{ font-size: 15px; line-height: 1.35; }
+    .dv-top-right .dv-stars .dv-time{ margin-top: 2px; font-size: 12px; }
+    /* Feeling check-in: emoji and word side by side, so both fit inside the card */
+    #moodBox{ display: flex; align-items: center; gap: 14px; }
+    #moodBox .dv-big{ margin: 0; font-size: 40px; flex: 0 0 auto; }
+    #moodBox .dv-text{ font-size: 20px; font-weight: 700; }
+    /* BOTTOM: three columns; Day dump is alone in the third one and fills it down to the bottom of the screen */
+    .dv-col:nth-child(3) .dv-dump{ flex: 1 1 0; }
 }
 .dv-top-right .dv-stars{ grid-column: 1 / -1; }
 
@@ -367,12 +385,6 @@
 /* Journal card opened full size: keep the soft beige so the wine-red text stays readable */
 .dv-card.dv-soft.dv-expanded{ background-color: var(--warm-beige); color: var(--wine); }
 .dv-card.dv-soft.dv-expanded h2{ color: var(--wine); }
-
-/* Right column: Day dump gets a little more room than Vision board updates */
-@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
-    .dv-col:nth-child(3) .dv-dump{ flex: 1.25 1 0; }
-    .dv-col:nth-child(3) .dv-vision{ flex: 1 1 0; }
-}
 
 /* Cards that have a "View more" get a gold border (not too thick, not too thin) */
 .dv-card.dv-has-more:not(.dv-expanded){

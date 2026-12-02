@@ -308,15 +308,16 @@
     height: 34px;
     border: none;
     border-radius: 50%;
-    background-color: var(--candle);
-    color: var(--wine);
+    background-color: var(--wine);          /* dark button on the yellow card, so the - and + show clearly */
+    color: var(--candle);
     font-family: inherit;
-    font-size: 20px;
+    font-size: 22px;
+    font-weight: 800;
     line-height: 1;
     cursor: pointer;
 }
 .round-btn:hover{
-    box-shadow: 0 0 14px rgba(247, 231, 169, 0.5);
+    box-shadow: 0 0 0 3px rgba(107, 21, 32, 0.35);
 }
 
 
@@ -665,4 +666,11 @@
     .breath-circle,
     .glass,
     .energy-btn{ transition: none; }
+}
+/* ===== Feeling card (desktop): the "Saved: ..." line sits on the heading row, so it always fits inside the card ===== */
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    .checkin-card .wz-mood{ display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+    .checkin-card .wz-mood-title{ grid-column: 1; grid-row: 1; margin: 0 0 8px; }
+    .checkin-card .wz-mood-note{ grid-column: 2; grid-row: 1; margin: 0 0 8px; min-height: 0; text-align: right; font-weight: 700; }
+    .checkin-card .wz-mood-row{ grid-column: 1 / -1; grid-row: 2; }
 }
