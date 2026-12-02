@@ -18,9 +18,10 @@
         <script src="../js/theme.js"></script>
         <script src="../js/rewards.js"></script>
 
-        <link rel="icon" href="../pwa/icons/icon-192.png">
-        <script src="../js/pwa.js"></script>
+        <link rel="icon" href="icons/icon-192.png">
     </head>
+      
+    <script src="../js/pwa.js"></script>
 
     <body>
 
@@ -136,6 +137,17 @@
                         <p class="dx-note">Still not working? This page lives at <b id="originText"></b>. On <b>chrome://extensions</b> check that
                            Whimzyy Detox is switched on, press its reload ⟳ button, then refresh this page.
                            The extension only talks to the address listed in its manifest.json.</p>
+                    </div>
+                </section>
+
+                <!--Shown only inside the installed app window (extensions cannot connect there)-->
+                <section class="card dx-banner" id="appBanner" hidden>
+                    <div>
+                        <h2>Open this page in Chrome 🌐</h2>
+                        <p>You're in the Whimzyy app window, and Chrome doesn't let extensions connect to app windows.
+                           Your blockers and limits keep working in the background. To change them or see live screen time,
+                           open this page in a normal Chrome tab.</p>
+                        <p><button type="button" class="dx-btn" id="copyDetoxLink">Copy the link</button></p>
                     </div>
                 </section>
 

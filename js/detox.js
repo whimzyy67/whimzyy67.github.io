@@ -413,6 +413,14 @@
       Boolean(window.matchMedia && matchMedia("(pointer:coarse)").matches);
     if ($("extBanner")) { $("extBanner").hidden = ext.connected || onPhone; }   // phones cannot install it
 
+    // the installed app window cannot reach extensions: show a different note there
+    var inApp = Boolean(window.matchMedia && (matchMedia("(display-mode: standalone)").matches ||
+      matchMedia("(display-mode: window-controls-overlay)").matches || matchMedia("(display-mode: minimal-ui)").matches)) ||
+      window.navigator.standalone === true;
+    if ($("extBanner")) { $("extBanner").hidden = (ext.connected || onPhone) && !(inApp && !ext.connected && !onPhone); }
+    if ($("appBanner")) { $("appBanner").hidden = !(inApp && !ext.connected && !onPhone); }
+    if (inApp && !ext.connected && !onPhone && $("extBanner")) { $("extBanner").hidden = true; }
+
     // master + blockers
     switchState($("masterOn"), settings.enabled);
     switchState($("reelsOn"), settings.reels);
@@ -625,6 +633,14 @@
 
   function start() {
     if ($("originText")) { $("originText").textContent = location.origin; }
+    if ($("copyDetoxLink")) {
+      $("copyDetoxLink").addEventListener("click", function () {
+        var url = location.origin + location.pathname;
+        var done = function () { $("copyDetoxLink").textContent = "Copied! Paste it in Chrome ✔"; };
+        try { navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); }); }
+        catch (e) { window.prompt("Copy this link:", url); }
+      });
+    }
     foldManual();
     awardStars();
     render();
