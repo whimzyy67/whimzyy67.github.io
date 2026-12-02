@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var MIN = 8, MAX = 10, BUCKET = "vision";
+  var MIN = 2, MAX = 50, BUCKET = "vision";
 
   var createBtn = document.getElementById("gwCreate");
   var strip = document.getElementById("gwStrip");
@@ -59,7 +59,7 @@
     modal.setAttribute("role", "dialog"); modal.setAttribute("aria-label", "Create a vision board");
     var sheet = el("div", "gw-sheet");
     sheet.appendChild(el("h2", "", "Create a vision board"));
-    sheet.appendChild(el("p", "", "Add 8 to 10 pictures. Tag each one with a word or two about it (travel, calm, my dream room)."));
+    sheet.appendChild(el("p", "", "Add 2 to 50 pictures. Tag each one with a word or two about it (travel, calm, my dream room)."));
 
     var title = el("input", "gw-field"); title.placeholder = "Name your board (optional)"; title.maxLength = 40;
     title.setAttribute("aria-label", "Board name");
