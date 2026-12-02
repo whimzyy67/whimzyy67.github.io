@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whimzyy Detox Extension</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#1a0408; --card:#3a0d16; --beige:#f1e6d3; --rose:#c98b8b; --gold:#d9a521; --line:rgba(241,230,211,.14); }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top,#600e1a 0%,var(--bg) 70%); color:var(--beige); font-family:"DM Sans",Arial,sans-serif; line-height:1.55; }
+    main { max-width:720px; margin:0 auto; padding:2.5rem 1.2rem 4rem; display:grid; gap:1.4rem; }
+    header { text-align:center; }
+    .tag { letter-spacing:.3em; text-transform:uppercase; color:var(--gold); font-size:.8rem; font-weight:700; }
+    h1 { font-family:"Bricolage Grotesque",Arial,sans-serif; font-size:clamp(2.2rem,7vw,3.4rem); line-height:1.05; margin:.6rem 0; }
+    h1 span { color:var(--gold); }
+    h2 { font-family:Arial,sans-serif; font-size:1.1rem; color:var(--gold); margin:0 0 .8rem; }
+    .sub { color:var(--rose); margin:0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:1.3rem; }
+    ul, ol { margin:0; padding-left:1.2rem; }
+    li { margin:.5rem 0; }
+    ul { list-style:none; padding:0; }
+    ul li::before { content:"✦"; color:var(--gold); margin-right:.7rem; }
+    .btn { display:block; text-align:center; background:var(--gold); color:var(--bg); font-weight:700; font-size:1.15rem; padding:1rem 1.5rem; border-radius:999px; text-decoration:none; transition:box-shadow .2s; }
+    .btn:hover, .btn:focus-visible { box-shadow:0 0 22px rgba(217,165,33,.65); outline:none; }
+    code { background:var(--bg); padding:.1rem .45rem; border-radius:6px; color:var(--gold); }
+    .note { font-size:.9rem; color:var(--rose); }
+    a.back { color:var(--rose); text-align:center; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="tag">Whimzyy Detox Extension</div>
+    <h1>Scroll less.<br><span>Live more.</span></h1>
+    <p class="sub">Free for PC · Chrome, Edge and Brave</p>
+  </header>
+
+  <a class="btn" href="whimzyy-detox-extension.zip" download>📥 Download the extension</a>
+
+  <section class="card">
+    <h2>What it does</h2>
+    <ul>
+      <li>Hides Instagram Reels</li>
+      <li>Hides YouTube Shorts</li>
+      <li>Tracks your screen time and enforces the limits you set on the Detox page</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>How to install (1 minute)</h2>
+    <ol>
+      <li>Download the zip above and <strong>unzip</strong> it. You get a folder called <code>whimzyy-detox-extension</code>.</li>
+      <li>Open <code>chrome://extensions</code> in Chrome (Edge: <code>edge://extensions</code>).</li>
+      <li>Turn on <strong>Developer mode</strong> (top right).</li>
+      <li>Click <strong>Load unpacked</strong> and choose the unzipped folder.</li>
+      <li>Pin it with the puzzle-piece icon in the toolbar.</li>
+      <li>Open the Whimzyy Detox page. It connects automatically.</li>
+    </ol>
+    <p class="note">Chrome may show a "developer mode" notice. That's normal for extensions installed this way.</p>
+  </section>
+
+  <a class="back" href="index.html">← Back to Whimzyy</a>
+</main>
+</body>
+</html>
