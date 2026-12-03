@@ -123,6 +123,12 @@
         <main class="content">
 
             <!--Extension card (top of page)-->
+            <style id="ext-card-hide">
+                /* the extension is desktop-only: hide this card on phones and tablets */
+                @media (max-width: 1100px), (hover: none) and (pointer: coarse){
+                    .ext-card{ display: none !important; }
+                }
+            </style>
             <section class="about-card ext-card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
                 <div style="flex:1 1 260px;min-width:0;">
                     <h2 style="margin:0 0 6px;color:#C9941A;">🧩 Get the Whimzyy Detox extension</h2>
