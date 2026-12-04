@@ -695,6 +695,6 @@
     .stretch-now{ margin: 0; }
     .stretch-buttons{ margin: 0; }
     .stretch-card .soft-btn{ padding: 8px 34px; font-size: 18px; }
-    .stretch-list{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .stretch-list{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .stretch-list button{ padding: 4px 8px; font-size: 13px; white-space: nowrap; min-width: 0; overflow: hidden; }
 }
