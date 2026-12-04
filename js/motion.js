@@ -1,6 +1,5 @@
 /* motion.js
-   Gentle animations for the whole site: cards rise in when a page opens or when you scroll to them,
-   new list items pop in, popups (View more, menus) open with a soft zoom, buttons dip when pressed.
+   Gentle animations for the whole site: new list items pop in, popups (View more, menus) open with a soft zoom, buttons dip when pressed.
    Loaded on every page by rewards.js. Uses the Web Animations API, so nothing is left behind on the elements
    (no stuck styles, nothing breaks the layout). Switched off for people who ask their device for less motion. */
 (function () {
@@ -33,17 +32,20 @@
 
   var io = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
-      if (en.isIntersecting) { io.unobserve(en.target); play(en.target, RISE, 520, 0); }
+      if (en.isIntersecting) { io.unobserve(en.target); play(en.target, RISE, 420, 0); }
     });
   }, { threshold: 0.08 }) : null;
 
   function revealAll() {
+    var slid = /wz-in-(left|right)/.test(document.documentElement.className) || Date.now() - started < 450 && Boolean(window.__wzSlid);
     var list = Array.prototype.filter.call(document.querySelectorAll(CARDS), eligible);
     var n = 0;
     list.forEach(function (el) {
       seen.add(el);
       var r = el.getBoundingClientRect();
-      if (r.top < innerHeight && r.bottom > 0) { play(el, RISE, 560, Math.min(n++, 8) * 70); }
+      if (r.top < innerHeight && r.bottom > 0) {
+        if (!slid) { play(el, RISE, 380, Math.min(n++, 3) * 40); }      // the page slide already animates the content when you come from another page
+      }
       else if (io) { io.observe(el); }
     });
   }
@@ -70,8 +72,6 @@
         if (!late) { return; }
         if (node.matches && node.matches(ITEMS) && !node.closest(".topbar, .sidebar, .wz-tabbar, select, .vm-expanded")) {
           play(node, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 280, 0);
-        } else if (node.matches && node.matches("[class*='card']") && eligible(node)) {
-          seen.add(node); play(node, RISE, 420, 0);
         }
       });
     });
@@ -85,9 +85,7 @@
   (document.head || document.documentElement).appendChild(style);
 
   function start() {
-    revealAll();
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    setTimeout(revealAll, 700);                    // cards the page scripts build a moment after load
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
 })();

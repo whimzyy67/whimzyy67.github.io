@@ -19,7 +19,7 @@
   var scriptBase = (document.currentScript && document.currentScript.src) || "";
   var SKIP = { "whimzyy-backup": 1, "whimzyy-sync-meta": 1, "whimzyy-install-dismissed": 1 };
   var meta = loadMeta();
-  var client = null, uid = null, enabled = false, busy = false, timer = null, lastStatus = "off", lastError = "";
+  var pendingOpen = false, client = null, uid = null, enabled = false, busy = false, timer = null, lastStatus = "off", lastError = "";
 
   function syncable(k) {
     return typeof k === "string" && k.indexOf(PREFIX) === 0 && !SKIP[k] && k.indexOf("whimzyy-ext") !== 0;
@@ -176,6 +176,13 @@
     document.head.appendChild(s);
   }
   function boot() {
+    // Put the account button in the bar right away. Waiting for the sign-in library made it pop in late and shifted the whole top bar.
+    var early = document.createElement("style");
+    early.textContent = ".top-nav:not(:has(.acct-btn))::after{ content:''; flex:none; width:90px; }" +
+      "@media (max-width:1100px){ .top-nav:not(:has(.acct-btn))::after{ width:74px; } }" +
+      "@media (max-width:820px){ .top-nav:not(:has(.acct-btn))::after{ width:46px; } }";
+    document.head.appendChild(early);
+    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", addButton); } else { addButton(); }
     var link = document.createElement("link");
     link.rel = "stylesheet"; link.href = new URL("../css/auth.css", me).href;
     document.head.appendChild(link);
@@ -229,6 +236,7 @@
     var onDom = function () {
       addButton();
       client.auth.getSession().then(function (r) { setUser(r.data && r.data.session ? r.data.session.user : null); });
+      if (pendingOpen) { pendingOpen = false; openModal(); }
       client.auth.onAuthStateChange(function (ev, session) { setUser(session ? session.user : null); });
     };
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", onDom); } else { onDom(); }
@@ -315,7 +323,7 @@
     var img = el("img", "icon"); img.src = ROOT + "stickers/accounts.png"; img.alt = "Account";
     btnLabel = el("span", "acct-sr", who(current));   // hidden text: icon only, but screen readers still get the name
     a.appendChild(img); a.appendChild(btnLabel);
-    a.addEventListener("click", function (e) { e.preventDefault(); openModal(); });
+    a.addEventListener("click", function (e) { e.preventDefault(); if (!client) { pendingOpen = true; return; } openModal(); });
     nav.appendChild(a);
   }
 

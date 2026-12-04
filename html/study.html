@@ -38,7 +38,7 @@
             <div class="st-lobby-grid">
                 <div class="st-box">
                     <h3>Create a group room</h3>
-                    <p>Up to 4 people. You get a <b>code</b> for your homies and a <b>link</b> for friends who do not have Whimzyy.</p>
+                    <p>Up to 8 people. You get a <b>code</b> for your homies and a <b>link</b> for friends who do not have Whimzyy.</p>
                     <button type="button" class="st-btn" id="stCreate">Create room</button>
                 </div>
                 <form class="st-box" id="stJoinForm">
@@ -71,21 +71,16 @@
 
         <!-- 3. The room -->
         <section id="stRoom" class="st-room" hidden>
-            <div class="st-bar">
-                <div class="st-bar-left" id="stInfo">
-                    <span class="st-code" id="stCodeShow" title="Room code"></span>
-                    <button type="button" class="st-chip" id="stCopyCode">Copy code</button>
-                    <button type="button" class="st-chip" id="stCopyLink">Copy link</button>
-                    <button type="button" class="st-chip" id="stInviteBtn">Invite homies</button>
-                </div>
-            </div>
-
             <div class="st-stage">
                 <div class="st-left">
                     <div class="st-widgets" id="stWidgets" hidden>
                         <div class="st-w st-w-timer" id="stTimerW" data-wkey="timer" hidden>
                             <p class="st-w-title">Focus timer (shared)</p>
                             <span class="st-time" id="stTime" aria-live="off">--:--</span>
+                            <span class="st-tmode" id="stTmode" role="group" aria-label="Timer mode">
+                                <button type="button" class="st-tm on" data-tm="group" title="Everyone in the room shares this timer">Group</button>
+                                <button type="button" class="st-tm" data-tm="individual" title="Only you see this timer">Just me</button>
+                            </span>
                             <span class="st-timer-btns" id="stTimerBtns">
                                 <button type="button" class="st-chip" data-min="25">25 min</button>
                                 <button type="button" class="st-chip" data-min="45">45 min</button>
@@ -110,6 +105,7 @@
             <!-- Right sidebar (like Work Space): tap a button to open its panel -->
             <aside class="st-side" id="stSide" aria-label="Room tools">
                 <button type="button" class="st-sbtn" id="stSideVibes" hidden title="Vibes: background, ambience, music, widgets"><img class="st-ico" src="../stickers/study-vibes.png" alt=""><small>Vibes</small></button>
+                <button type="button" class="st-sbtn" id="stSideHomies" hidden title="Add homies: room code, link and invites"><img class="st-ico" src="../stickers/study-homies.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👥'}))"><small>Homies</small></button>
                 <button type="button" class="st-sbtn" id="stSideChat" title="Chat"><img class="st-ico" src="../stickers/study-chat.png" alt=""><small>Chat</small><i class="st-dot" id="stSideDot" hidden></i></button>
                 <button type="button" class="st-sbtn close" id="stSideClose" title="Close sidebar"><span aria-hidden="true">»</span><small>Hide</small></button>
             </aside>
@@ -132,6 +128,20 @@
                 <button type="button" class="st-ctl leave" id="stLeave"><span class="st-ico-w"><img class="st-ico" src="../stickers/study-leave.png" alt=""></span><span>Leave</span></button>
             </div>
         </section>
+
+        <!-- Add homies: room code, copy code/link, invite (group rooms) -->
+        <div class="st-veil" id="stHomies" hidden>
+            <div class="st-modal" role="dialog" aria-modal="true" aria-label="Add homies">
+                <div class="st-chat-head"><b>Add homies</b><button type="button" class="st-x" id="stHomiesClose" aria-label="Close">&times;</button></div>
+                <p class="st-sub">Share the code or link, or invite homies you follow.</p>
+                <div class="st-homies-box" id="stInfo">
+                    <span class="st-code" id="stCodeShow" title="Room code"></span>
+                    <button type="button" class="st-chip" id="stCopyCode">Copy code</button>
+                    <button type="button" class="st-chip" id="stCopyLink">Copy link</button>
+                    <button type="button" class="st-chip" id="stInviteBtn">Invite homies</button>
+                </div>
+            </div>
+        </div>
 
         <!-- Invite homies (group rooms) -->
         <div class="st-veil" id="stInvite" hidden>

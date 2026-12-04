@@ -6,12 +6,12 @@
      little "signal" messages that two browsers use to set up a direct video link (WebRTC).
    - Video goes straight between the browsers. Only the camera is used: the microphone is never asked for.
 
-   Rooms: ?room=CODE&mode=group  (up to 4 people)   or   ?room=CODE&mode=duo  (1-to-1, up to 2 people).
+   Rooms: ?room=CODE&mode=group  (up to 8 people)   or   ?room=CODE&mode=duo  (1-to-1, up to 2 people).
    No ?room=  shows the lobby (create a room, or join with a code). */
 (function () {
   "use strict";
 
-  var MAX = { group: 4, duo: 2 };
+  var MAX = { group: 8, duo: 2 };
   var ICE = window.WHIMZYY_ICE || [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -139,7 +139,7 @@
 
   /* ---------- 3. THE ROOM ---------- */
   var ch = null, peers = {}, joinedAt = Date.now(), checkUntil = 0, left = false;
-  var timerEnd = 0, timerTick = null, chatOpen = false, unread = 0, lastSend = 0;
+  var timerEnd = 0, timerShared = false, tmode = "group", timerTick = null, chatOpen = false, unread = 0, lastSend = 0;
 
   function makeTile(id, name, isMe) {
     var t = el("div", "st-tile" + (isMe ? " me" : "")), v = el("video");
@@ -376,18 +376,24 @@
   function setSide(open) {
     document.body.classList.toggle("st-side-closed", !open);
     $("stSideOpen").hidden = open;
-    if (!open) { setChat(false); $("stVibes").hidden = true; }
+    if (!open) { setChat(false); $("stVibes").hidden = true; $("stHomies").hidden = true; }
     try { localStorage.setItem(SIDE, open ? "1" : "0"); } catch (e) { /* ignore */ }
   }
   function sideSetup() {
     $("stSideVibes").hidden = false;
+    $("stSideHomies").hidden = mode !== "group";
     if (sideReady) { return; } sideReady = true;
     var closed = false; try { closed = localStorage.getItem(SIDE) === "0"; } catch (e) { /* ignore */ }
     setSide(!closed);
     $("stSideChat").addEventListener("click", function () { setChat(!chatOpen); });
+    $("stSideHomies").addEventListener("click", function () {
+      if (!$("stHomies").hidden) { $("stHomies").hidden = true; return; }
+      setChat(false); $("stVibes").hidden = true; $("stHomies").hidden = false;
+    });
+    $("stHomiesClose").addEventListener("click", function () { $("stHomies").hidden = true; });
     $("stSideVibes").addEventListener("click", function () {
       if (!$("stVibes").hidden) { $("stVibes").hidden = true; return; }
-      setChat(false); $("stVibesBtn").click();
+      setChat(false); $("stHomies").hidden = true; $("stVibesBtn").click();
     });
     $("stSideClose").addEventListener("click", function () { setSide(false); });
     $("stSideOpen").addEventListener("click", function () { setSide(true); });
@@ -447,8 +453,9 @@
   }
   function startTimer(min, by) {
     setTimer(min * 60000);
-    ch.send({ type: "broadcast", event: "timer", payload: { left: min * 60000, by: me.name } });
-    addMsg("", (by || "You") + " started a " + min + " minute study timer.", true, true);
+    timerShared = tmode === "group";
+    if (timerShared) { ch.send({ type: "broadcast", event: "timer", payload: { left: min * 60000, by: me.name } }); }
+    addMsg("", (by || "You") + " started a " + min + " minute " + (timerShared ? "group" : "personal") + " study timer.", true, true);
   }
 
   /* ---------- enter / leave ---------- */
@@ -468,7 +475,7 @@
     ch = client.channel("wz-study-" + roomCode, { config: { broadcast: { self: false }, presence: { key: peerId } } });
     ch.on("presence", { event: "sync" }, onSync);
     ch.on("presence", { event: "join" }, function (e) {
-      if (e && e.key !== peerId && timerEnd > Date.now()) {                // tell the newcomer about the running timer
+      if (e && e.key !== peerId && timerShared && timerEnd > Date.now()) {                // tell the newcomer about the running timer
         ch.send({ type: "broadcast", event: "timer", payload: { left: timerEnd - Date.now(), by: "" } });
       }
     });
@@ -479,7 +486,10 @@
     });
     ch.on("broadcast", { event: "timer" }, function (m) {
       var p = m && m.payload; if (!p || typeof p.left !== "number") { return; }
+      if (tmode !== "group") { return; }                                   // you chose "Just me": ignore the room's timer
+      if (p.left <= 0 && !timerShared) { return; }                         // a stop must not kill your personal timer
       var wasOff = !timerEnd;
+      timerShared = true;
       setTimer(p.left);
       if (p.by && wasOff && p.left > 0) { addMsg("", p.by + " started a " + Math.round(p.left / 60000) + " minute study timer.", false, true); }
       if (p.left <= 0 && !wasOff) { addMsg("", "The timer was stopped.", false, true); }
@@ -542,9 +552,18 @@
       addMsg(me.name, t, true, false);
       $("stText").value = "";
     });
+    try { if (localStorage.getItem("whimzyy-study-tmode") === "individual") { tmode = "individual"; } } catch (e) { /* ignore */ }
+    function paintTmode() { Array.prototype.forEach.call($("stTmode").querySelectorAll(".st-tm"), function (b) { b.classList.toggle("on", b.getAttribute("data-tm") === tmode); }); }
+    paintTmode();
+    $("stTmode").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest(".st-tm") : null; if (!b) { return; }
+      tmode = b.getAttribute("data-tm"); paintTmode();
+      try { localStorage.setItem("whimzyy-study-tmode", tmode); } catch (x) { /* ignore */ }
+      toast(tmode === "group" ? "Group timer: you start and see timers with everyone." : "Just me: your timer is private to you.");
+    });
     $("stTimerBtns").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) { return; }
-      if (b.id === "stTimerStop") { setTimer(0); ch.send({ type: "broadcast", event: "timer", payload: { left: 0, by: "" } }); addMsg("", "You stopped the timer.", true, true); return; }
+      if (b.id === "stTimerStop") { var wasShared = timerShared; setTimer(0); timerShared = false; if (wasShared) { ch.send({ type: "broadcast", event: "timer", payload: { left: 0, by: "" } }); } addMsg("", "You stopped the timer.", true, true); return; }
       var min = Number(b.getAttribute("data-min")); if (min) { startTimer(min); }
     });
     window.addEventListener("pagehide", function () { if (!left) { try { if (ch) { ch.untrack(); } } catch (e) { /* ignore */ } stopCamera(); } });
@@ -553,7 +572,7 @@
     $("stInviteBtn").addEventListener("click", openInvite);
     $("stInviteClose").addEventListener("click", function () { $("stInvite").hidden = true; });
     $("stInvite").addEventListener("click", function (e) { if (e.target === $("stInvite")) { $("stInvite").hidden = true; } });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { $("stInvite").hidden = true; setChat(false); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { $("stInvite").hidden = true; $("stHomies").hidden = true; setChat(false); } });
   }
 
   function openInvite() {

@@ -122,24 +122,10 @@
 
         <main class="content">
 
-            <!--Extension card (top of page)-->
-            <style id="ext-card-hide">
-                /* the extension is desktop-only: hide this card on phones and tablets */
-                @media (max-width: 1100px), (hover: none) and (pointer: coarse){
-                    .ext-card{ display: none !important; }
-                }
-            </style>
-            <section class="about-card ext-card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
-                <div style="flex:1 1 260px;min-width:0;">
-                    <h2 style="margin:0 0 6px;color:#C9941A;">🧩 Get the Whimzyy Detox extension</h2>
-                    <p style="margin:0;">Hide Instagram Reels and YouTube Shorts, track your screen time and set limits that sync with your Detox page. Works on Chrome on desktop.</p>
-                </div>
-                <a href="https://whimzyy67.github.io/extension.html" target="_blank" rel="noopener"
-                   style="display:inline-block;padding:10px 20px;border-radius:999px;background:#7a1f3d;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap;">Get the extension →</a>
-            </section>
-
             <div class="about-grid">
 
+                <!--Left: the story + how to use-->
+                <div class="stack">
                 <!--Left: the story-->
                 <section class="about-card story-card">
 
@@ -151,6 +137,8 @@
                         for people who want to get things done without losing their vibe.
                     </p>
 
+                    <!--The rest of the story: opens in a popup-->
+                    <div class="story-more" id="storyMore" hidden>
                     <ol class="timeline">
                         <li>
                             <h3>The spark</h3>
@@ -230,7 +218,7 @@
                             <h3>Studying together</h3>
                             <p>
                                 Study Together lets you study with a homie in a 1-to-1 session, or
-                                open a group room for up to four people and share a code or a link.
+                                open a group room for up to eight people and share a code or a link.
                                 Everyone sees each other on video and can chat, with no voice at all,
                                 and a shared focus timer keeps the room in sync. Each person picks
                                 their own background, music, ambience and widgets, and can move
@@ -293,18 +281,21 @@
                         </li>
                     </ol>
 
+                    </div>
+                    <button type="button" class="story-btn" id="storyBtn">View more</button>
+
                     <p class="legal-link">Version 1.17 &middot; <a href="../privacy.html">Privacy Policy</a></p>
 
                 </section>
 
-                <!--Right: how to use + contact-->
-                <div class="stack">
-
-                    
                 <!--How to use-->
                 <section class="about-card howto-card">
                     <h2>How to use Whimzyy</h2>
 
+                    <p class="howto-intro">A quick walkthrough, from creating your account to planning your first day.</p>
+
+                    <!--All the steps: open in a popup-->
+                    <div class="howto-more" id="howtoMore" hidden>
                     <ol class="steps">
                         <li>
                             <strong>Enter.</strong>
@@ -396,8 +387,16 @@
                             Add Whimzyy to your home screen (the Install button, or Share then Add to Home Screen on iPhone) and use it like an app.
                         </li>
                     </ol>
+                    </div>
+                    <button type="button" class="story-btn" id="howtoBtn">View more</button>
                 </section>
 
+                </div>
+
+                <!--Right: contact-->
+                <div class="stack">
+
+                    
                     <!--Contact Us-->
                     <section class="about-card contact-card">
                         <h2>Contact Us</h2>
@@ -432,7 +431,24 @@
                         </ul>
                     </section>
 
+
                 </div>
+
+            <!--Extension card (below Contact Us)-->
+            <style id="ext-card-hide">
+                /* the extension is desktop-only: hide this card on phones and tablets */
+                @media (max-width: 1100px), (hover: none) and (pointer: coarse){
+                    .ext-card{ display: none !important; }
+                }
+            </style>
+            <section class="about-card ext-card" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;">
+                <div style="min-width:0;">
+                    <h2 style="margin:0 0 6px;color:#C9941A;">🧩 Get the Whimzyy Detox extension</h2>
+                    <p style="margin:0;">Hide Instagram Reels and YouTube Shorts, track your screen time and set limits that sync with your Detox page. Works on Chrome on desktop.</p>
+                </div>
+                <a href="https://whimzyy67.github.io/extension.html" target="_blank" rel="noopener"
+                   style="display:inline-block;padding:10px 20px;border-radius:999px;background:#7a1f3d;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap;">Get the extension →</a>
+            </section>
             </div>
 
         </main>
