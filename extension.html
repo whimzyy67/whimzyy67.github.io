@@ -10,16 +10,22 @@
     :root { --bg:#1a0408; --card:#3a0d16; --beige:#f1e6d3; --rose:#c98b8b; --gold:#d9a521; --line:rgba(241,230,211,.14); }
     * { box-sizing: border-box; }
     body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top,#600e1a 0%,var(--bg) 70%); color:var(--beige); font-family:"DM Sans",Arial,sans-serif; line-height:1.55; }
-    main { max-width:720px; margin:0 auto; padding:2.5rem 1.2rem 4rem; display:grid; gap:1.4rem; }
+    main { width:100%; min-height:100vh; margin:0; padding:clamp(1rem,3vw,2.5rem); display:grid; gap:clamp(1rem,2vw,1.6rem);
+           grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr auto; align-items:stretch; }
+    main > header, main > .btn, main > a.back { grid-column:1 / -1; }
     header { text-align:center; }
     .tag { letter-spacing:.3em; text-transform:uppercase; color:var(--gold); font-size:.8rem; font-weight:700; }
     h1 { font-family:"Bricolage Grotesque",Arial,sans-serif; font-size:clamp(2.2rem,7vw,3.4rem); line-height:1.05; margin:.6rem 0; }
     h1 span { color:var(--gold); }
-    h2 { font-family:Arial,sans-serif; font-size:1.1rem; color:var(--gold); margin:0 0 .8rem; }
+    h2 { font-family:Arial,sans-serif; font-size:clamp(1.15rem,1.8vw,1.6rem); color:var(--gold); margin:0 0 .8rem; }
     .sub { color:var(--rose); margin:0; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:1.3rem; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:clamp(1.2rem,2.4vw,2rem); font-size:clamp(1rem,1.3vw,1.25rem); display:flex; flex-direction:column; justify-content:flex-start; }
     ul, ol { margin:0; padding-left:1.2rem; }
     li { margin:.5rem 0; }
+    .card ul, .card ol { flex:1; display:flex; flex-direction:column; justify-content:space-around; }
+    .card li { margin:0; padding:.4rem 0; display:flex; align-items:center; flex:1; border-bottom:1px dashed var(--line); }
+    .card li:last-child { border-bottom:0; }
+    .card ol { padding-left:1.4rem; } .card ol li { display:list-item; align-content:center; }
     ul { list-style:none; padding:0; }
     ul li::before { content:"✦"; color:var(--gold); margin-right:.7rem; }
     .btn { display:block; text-align:center; background:var(--gold); color:var(--bg); font-weight:700; font-size:1.15rem; padding:1rem 1.5rem; border-radius:999px; text-decoration:none; transition:box-shadow .2s; }
@@ -27,6 +33,7 @@
     code { background:var(--bg); padding:.1rem .45rem; border-radius:6px; color:var(--gold); }
     .note { font-size:.9rem; color:var(--rose); }
     a.back { color:var(--rose); text-align:center; }
+    @media (max-width:800px){ main { grid-template-columns:1fr; grid-template-rows:none; min-height:0; } .card { justify-content:flex-start; } }
   </style>
 </head>
 <body>
