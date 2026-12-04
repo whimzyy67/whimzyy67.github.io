@@ -867,3 +867,18 @@
     .focus-hint{ display: block; margin: 0 0 4px; font-size: 17px; line-height: 1.45; color: var(--warm-beige); opacity: .9; max-width: 34ch; }
     .stage-side .custom{ justify-content: flex-start; }
 }
+
+/* Focus card on desktop: the right-hand column is centred, so Start / Reset sit in the middle above the description */
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    .stage-side{ align-items: center; text-align: center; }
+    .stage-side .controls{ justify-content: center; }
+    .stage-side .status,
+    .stage-side .next-up{ text-align: center; }
+    .stage-side .pomo-top{ align-items: center; }
+    .stage-side .timer-extra,
+    .stage-side .stopwatch-extra,
+    .stage-side .pomo-bottom{ align-items: center; text-align: center; }
+    .stage-side .chips{ justify-content: center; }
+    .stage-side .custom{ justify-content: center; }
+    .focus-hint{ margin-left: auto; margin-right: auto; }
+}
