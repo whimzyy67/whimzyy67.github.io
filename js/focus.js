@@ -58,7 +58,7 @@ function playAlert() {
 
 /* ===== 2. Things the page needs ===== */
 
-const BLOCK_MS = 25 * 60 * 1000;          // Stopwatch: one turn of the ring = 25 minutes
+const BLOCK_MS = 30 * 60 * 1000;          // Stopwatch: one turn of the ring = 30 minutes (the time itself never stops)
 
 const PHASE_NAMES = { focus: "Focus", short: "Short break", long: "Long break" };
 const MODE_NAMES = { timer: "Timer", stopwatch: "Stopwatch", pomodoro: "Pomodoro" };
@@ -103,7 +103,7 @@ let running = false;
 let startedAt = 0;            // when the current run began (ms)
 let savedMs = 0;              // time counted before the current run (ms)
 let sessionStart = 0;         // when this session first started (shown in History)
-let announcedBlocks = 0;      // Stopwatch: how many 25-minute blocks already rang
+let announcedBlocks = 0;      // Stopwatch: how many 30-minute blocks already rang
 let tickId = null;
 
 let timerMinutes = Number(localStorage.getItem("whimzyy-focus-timer")) || 25;
@@ -316,7 +316,7 @@ function render() {
 
   if (mode === "stopwatch") {
     text = formatTime(Math.floor(ms / 1000));
-    fraction = (ms % BLOCK_MS) / BLOCK_MS;       // starts again every 25 minutes
+    fraction = (ms % BLOCK_MS) / BLOCK_MS;       // starts again every 30 minutes
     label = "Stopwatch";
   } else {
     const total = targetMs();
@@ -337,9 +337,9 @@ function render() {
 
 function updateBlocks() {
   if (announcedBlocks === 0) {
-    blocksInfo.textContent = "No full 25-minute block yet";
+    blocksInfo.textContent = "No full 30-minute block yet";
   } else {
-    blocksInfo.textContent = announcedBlocks + " × 25 minutes done this session";
+    blocksInfo.textContent = announcedBlocks + " × 30 minutes done this session";
   }
 }
 
@@ -505,12 +505,12 @@ function tick() {
   const ms = elapsed();
 
   if (mode === "stopwatch") {
-    // every 25 minutes: the ring starts again and the chime plays
+    // every 30 minutes: the chime plays and the ring starts again (the time keeps running)
     const blocks = Math.floor(ms / BLOCK_MS);
     if (blocks > announcedBlocks) {
       announcedBlocks = blocks;
       playAlert();
-      showStatus("25 minutes done! The ring starts again.");
+      showStatus("30 minutes done! The time keeps running.");
       updateBlocks();
     }
   } else if (ms >= targetMs()) {

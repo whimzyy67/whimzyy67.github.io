@@ -140,19 +140,6 @@
                     <!--Selected Focus Method-->
                     <div class="stage">
 
-                        <!--Pomodoro only: what you are focusing on, and the rounds-->
-                        <div class="pomo-top" data-show="pomodoro" hidden>
-                            <label class="task-picker">
-                                Focusing on
-                                <select id="taskSelect" aria-label="Task you are focusing on"></select>
-                            </label>
-
-                            <div class="rounds">
-                                <div class="round-dots" id="roundDots"></div>
-                                <span class="round-text" id="roundText"></span>
-                            </div>
-                        </div>
-
                         <!--The ring -->
                         <div class="dial" id="dial">
                             <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
@@ -163,6 +150,20 @@
                             <div class="dial-text">
                                 <p class="dial-label" id="dialLabel">Timer</p>
                                 <p class="dial-time" id="dialTime">25:00</p>
+                            </div>
+                        </div>
+
+                        <div class="stage-side">
+                        <!--Pomodoro only: what you are focusing on, and the rounds-->
+                        <div class="pomo-top" data-show="pomodoro" hidden>
+                            <label class="task-picker">
+                                Focusing on
+                                <select id="taskSelect" aria-label="Task you are focusing on"></select>
+                            </label>
+
+                            <div class="rounds">
+                                <div class="round-dots" id="roundDots"></div>
+                                <span class="round-text" id="roundText"></span>
                             </div>
                         </div>
 
@@ -181,6 +182,7 @@
 
                         <!--Timer: choose how long-->
                         <div class="timer-extra" data-show="timer">
+                            <p class="focus-hint">Pick a length and press Start. A short chime plays when your time is up.</p>
                             <div class="chips">
                                 <button type="button" class="chip" data-minutes="15">15 min</button>
                                 <button type="button" class="chip" data-minutes="25">25 min</button>
@@ -196,12 +198,13 @@
 
                         <!--Stopwatch: how the ring works-->
                         <div class="stopwatch-extra" data-show="stopwatch" hidden>
-                            <p>The ring fills every 25 minutes, then starts again with a short chime.</p>
+                            <p>The time keeps running. Every 30 minutes the ring starts again and a short chime lets you know.</p>
                             <p class="blocks-info" id="blocksInfo"></p>
                         </div>
 
                         <!--Pomodoro: settings and parking lot-->
                         <div class="pomo-bottom" data-show="pomodoro" hidden>
+                            <p class="focus-hint">Focus, take a short break, repeat. After the last round you get a longer break.</p>
 
                             <details class="pomo-settings">
                                 <summary>Settings</summary>
@@ -219,7 +222,7 @@
                             <button type="button" class="parking-btn" id="parkingBtn">Parking lot</button>
 
                         </div>
-
+                        </div>
                     </div>
                 </section>
 

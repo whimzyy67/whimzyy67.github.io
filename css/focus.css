@@ -808,3 +808,62 @@
         align-items: stretch;
     }
 }
+
+/* ==========================================================
+   Desktop layout of the Focus card (Timer, Stopwatch, Pomodoro all share it):
+   the three tools in a row at the top left, a giant ring on the left that
+   fills the card, and every description, button and option on the right.
+   ========================================================== */
+.stage-side{ display: contents; }
+.focus-hint{ display: none; }
+
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    .timer-card{
+        container-type: size;
+        container-name: focuscard;
+        align-items: stretch;
+        gap: 10px;
+        overflow: hidden;
+    }
+    .mode-tabs{ justify-content: flex-start; flex: 0 0 auto; }
+
+    .stage{
+        --dial: clamp(200px, min(calc(100cqh - 84px), 56cqw), 900px);
+        max-width: none;
+        flex: 1 1 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: clamp(20px, 3cqw, 48px);
+    }
+    .stage > .dial{ grid-column: 1; justify-self: center; }
+
+    .stage-side{
+        grid-column: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 14px;
+        min-width: 0;
+        text-align: left;
+    }
+    .stage-side .controls{ justify-content: flex-start; }
+    .stage-side .status,
+    .stage-side .next-up{ text-align: left; }
+    .stage-side .pomo-top{ align-items: flex-start; }
+    .stage-side .timer-extra,
+    .stage-side .stopwatch-extra,
+    .stage-side .pomo-bottom{ align-items: flex-start; text-align: left; }
+    .stage-side .chips{ justify-content: flex-start; }
+    .stage-side .stopwatch-extra p{ margin: 0 0 6px; font-size: 17px; line-height: 1.45; }
+
+    .dial-time{ font-size: calc(var(--dial) * 0.2); }
+    .dial-label{ font-size: max(14px, calc(var(--dial) * 0.055)); }
+}
+
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    .focus-hint{ display: block; margin: 0 0 4px; font-size: 17px; line-height: 1.45; color: var(--warm-beige); opacity: .9; max-width: 34ch; }
+    .stage-side .custom{ justify-content: flex-start; }
+}
