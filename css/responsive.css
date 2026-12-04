@@ -1437,11 +1437,37 @@ html.has-tabbar .wellness-grid .checkin-card .wz-mood-emoji{ font-size: 26px; fl
 }
 
 
+/* ---------- My Day on phones: coloured cards that follow the theme ---------- */
+html.has-tabbar .myday-grid .greeting-card.dd-card{
+    background: linear-gradient(150deg, color-mix(in srgb, var(--wine-soft, #8A2A3A) 85%, var(--gold, #F2B83D)), var(--wine, #5A0F1E)) !important;
+}
+html.has-tabbar .myday-grid .journal-card{
+    background: linear-gradient(160deg, var(--warm-beige, #F3E7D3), color-mix(in srgb, var(--peach, #f8c9a0) 85%, var(--warm-beige, #F3E7D3))) !important;
+    box-shadow: inset 0 4px 0 var(--butter, #C9941A);
+}
+html.has-tabbar .myday-grid .mood-card{
+    background: linear-gradient(145deg, color-mix(in srgb, var(--gold, #F2B83D) 26%, var(--wine, #5A0F1E)), var(--wine, #5A0F1E) 70%) !important;
+    box-shadow: inset 0 4px 0 var(--gold, #F2B83D);
+}
+html.has-tabbar .myday-grid .todo-card{
+    background: linear-gradient(165deg, color-mix(in srgb, var(--butter, #C9941A) 34%, var(--wine, #5A0F1E)), var(--wine, #5A0F1E) 75%) !important;
+    box-shadow: inset 0 4px 0 var(--peach, #f8c9a0);
+}
+
 /* Focus (phone): a bigger time circle; the other rows tighten up to make room */
 html.has-tabbar .timer-card .dial{ --dial: clamp(150px, min(76vw, 36dvh), 300px); }
-html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(130px, min(74vw, calc(29dvh - 6px)), 270px); }
+html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(110px, min(66vw, calc(24dvh - 8px)), 250px); }
 html.has-tabbar .timer-card .stage{ gap: 2px; }
 html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .stage{ justify-content: space-between; }
 @media (max-height: 700px){
-    html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(120px, min(70vw, calc(26dvh - 10px)), 250px); }
+    html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(96px, min(60vw, calc(19dvh - 4px)), 220px); }
 }
+
+
+/* Breathe on phones: circle left; chips, the pattern sentence and Start stacked on the right */
+html.has-tabbar .breathing-card{ grid-template-rows: auto minmax(0, 1fr) auto auto; row-gap: 4px; }
+html.has-tabbar .breath-stage{ grid-row: 2 / span 3; overflow: hidden; }
+html.has-tabbar .breath-circle{ width: min(30vw, 13dvh); height: min(30vw, 13dvh); min-width: 76px; min-height: 76px; }
+html.has-tabbar .breathing-card .chips{ grid-row: 2; align-self: end; }
+html.has-tabbar .breathing-card .breath-desc{ grid-column: 2; grid-row: 3; margin: 0; font-size: 11.5px; line-height: 1.25; min-height: 0; text-align: center; align-self: center; }
+html.has-tabbar .breathing-card .soft-btn{ grid-row: 4; align-self: start; margin-top: 2px; }
