@@ -906,16 +906,16 @@ html.has-tabbar .focus-grid{
 html.has-tabbar .side-col{ display: contents; }
 html.has-tabbar .timer-card{ min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 8px 10px; }
 html.has-tabbar .timer-card .stage{ flex: 1; min-height: 0; justify-content: space-evenly; gap: 4px; }
-html.has-tabbar .timer-card .dial{ --dial: clamp(96px, min(54vw, 24dvh), 200px); width: var(--dial); height: var(--dial); }
+html.has-tabbar .timer-card .dial{ --dial: clamp(120px, min(66vw, 30dvh), 260px); width: var(--dial); height: var(--dial); }
 /* Pomodoro has extra rows (task, rounds, settings, parking lot), so its ring is a little smaller */
-html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(70px, min(42vw, 13dvh), 150px); }
+html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(100px, min(58vw, 21dvh), 220px); }
 html.has-tabbar .mode-tab{ min-height: 30px; padding: 3px 8px; font-size: 13px; }
 html.has-tabbar .controls .primary-btn,
 html.has-tabbar .controls .ghost-btn{ min-height: 34px; padding: 4px 16px; font-size: 14px; }
 html.has-tabbar .chip{ min-height: 30px; padding: 2px 10px; font-size: 12px; }
 html.has-tabbar .timer-extra .custom{ font-size: 12px; }
-html.has-tabbar .dial-time{ font-size: 28px; }
-html.has-tabbar .dial-label{ font-size: 11px; }
+html.has-tabbar .dial-time{ font-size: calc(var(--dial) * 0.2); }
+html.has-tabbar .dial-label{ font-size: max(11px, calc(var(--dial) * 0.06)); }
 html.has-tabbar .status:empty{ display: none; }
 
 /* Today, as a slim strip inside the timer card */
@@ -1434,4 +1434,14 @@ html.has-tabbar .wellness-grid .checkin-card .wz-mood-emoji{ font-size: 26px; fl
 .sh-stats{ min-width: 0; }
 .sh-account .wz-study-btn{ grid-column: 1 / -1; justify-self: stretch; }
 
+}
+
+
+/* Focus (phone): a bigger time circle; the other rows tighten up to make room */
+html.has-tabbar .timer-card .dial{ --dial: clamp(150px, min(76vw, 36dvh), 300px); }
+html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(130px, min(74vw, calc(29dvh - 6px)), 270px); }
+html.has-tabbar .timer-card .stage{ gap: 2px; }
+html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .stage{ justify-content: space-between; }
+@media (max-height: 700px){
+    html.has-tabbar .timer-card:has(.pomo-top:not([hidden])) .dial{ --dial: clamp(120px, min(70vw, calc(26dvh - 10px)), 250px); }
 }

@@ -182,6 +182,8 @@
                         <button type="button" class="chip" data-pattern="quick" title="In for 3s, out for 3s (For Boost of Energy)">Quick</button>
                     </div>
 
+                    <p class="breath-desc" id="breathDesc" aria-live="polite"></p>
+
                     <button type="button" class="soft-btn" id="breathBtn">Start</button>
                 </section>
 
@@ -278,6 +280,25 @@
         <!--JavaScript Links-->
         <script src="../js/sidebar.js"></script>
         <script src="../js/wellness.js"></script>
+        <script>
+        /* Breathe: show what the chosen pattern is for, under the Calm / Box / Quick chips */
+        (function () {
+            var info = {
+                calm:  "Calm: in for 4s, out for 6s. For relaxation.",
+                box:   "Box: 4s in, 4s hold, 4s out, 4s hold. For focus.",
+                quick: "Quick: in for 3s, out for 3s. For a boost of energy."
+            };
+            var box = document.getElementById("patternChips"), out = document.getElementById("breathDesc");
+            if (!box || !out) { return; }
+            function show(k) { out.textContent = info[k] || ""; }
+            var on = box.querySelector(".chip.active");
+            show(on ? on.getAttribute("data-pattern") : "calm");
+            box.addEventListener("click", function (e) {
+                var c = e.target.closest ? e.target.closest(".chip") : null;
+                if (c) { show(c.getAttribute("data-pattern")); }
+            });
+        })();
+        </script>
         <script src="../js/manifest.js"></script>
     </body>
 </html>

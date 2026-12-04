@@ -674,3 +674,27 @@
     .checkin-card .wz-mood-note{ grid-column: 2; grid-row: 1; margin: 0 0 8px; min-height: 0; text-align: right; font-weight: 700; }
     .checkin-card .wz-mood-row{ grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Breathe: what the chosen pattern is for */
+.breath-desc{ margin: 10px 0 4px; text-align: center; font-size: 15px; line-height: 1.4; color: var(--wine, #5A0F1E); font-weight: 500; min-height: 1.4em; }
+
+
+/* ---------- Desktop tidy-up: Breathe and Stretch fit their cards ---------- */
+@media (min-width: 901px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1100px))){
+    /* Breathe: the circle fits the space between the title and the chips (it never overlaps them) */
+    .breathing-card{ gap: 6px; }
+    .breath-stage{ flex: 1 1 0; min-height: 0; padding: 6px 0; box-sizing: border-box; }
+    .breath-circle{ height: 100%; width: auto; aspect-ratio: 1 / 1; max-height: 190px; min-height: 0; }
+    .breathing-card .chips{ flex: 0 0 auto; margin: 0; justify-content: center; }
+    .breath-desc{ flex: 0 0 auto; margin: 0; font-size: 14px; min-height: 0; }
+    .breathing-card .soft-btn{ padding: 8px 34px; font-size: 18px; margin: 0; }
+
+    /* Stretch: a neat stack: current stretch, Start, then the five pills in three columns */
+    .stretch-card{ gap: 8px; }
+    .stretch-card h2{ margin-bottom: 0; }
+    .stretch-now{ margin: 0; }
+    .stretch-buttons{ margin: 0; }
+    .stretch-card .soft-btn{ padding: 8px 34px; font-size: 18px; }
+    .stretch-list{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .stretch-list button{ padding: 4px 8px; font-size: 13px; white-space: nowrap; min-width: 0; overflow: hidden; }
+}
