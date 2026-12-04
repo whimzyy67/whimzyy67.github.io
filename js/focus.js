@@ -760,3 +760,21 @@ renderSessions();
 setTimerMinutes(timerMinutes);   // fills the custom box, highlights the chip, draws the ring
 updateUI();
 render();
+
+/* ===== Pomodoro settings pop-up (opens like the Parking lot box) ===== */
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsDialog = document.getElementById("settingsDialog");
+const settingsDone = document.getElementById("settingsDone");
+const settingsHint = document.getElementById("settingsHint");
+
+if (settingsBtn && settingsDialog) {
+  settingsBtn.addEventListener("click", function () {
+    const locked = running || savedMs > 0;
+    settingsHint.textContent = locked
+      ? "A session is in progress. Reset the timer to change these."
+      : "Change the lengths below. Changes save as you type.";
+    settingsDialog.showModal();
+  });
+  settingsDone.addEventListener("click", function () { settingsDialog.close(); });
+  settingsDialog.addEventListener("click", function (e) { if (e.target === settingsDialog) { settingsDialog.close(); } });
+}

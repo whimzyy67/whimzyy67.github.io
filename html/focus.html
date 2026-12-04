@@ -206,18 +206,7 @@
                         <div class="pomo-bottom" data-show="pomodoro" hidden>
                             <p class="focus-hint">Focus, take a short break, repeat. After the last round you get a longer break.</p>
 
-                            <details class="pomo-settings">
-                                <summary>Settings</summary>
-
-                                <label>Focus (min) <input type="number" id="pomoStudy" class="lockable" min="1" max="180"></label>
-
-                                <label>Short break (min) 
-                                <input type="number" id="pomoRest" class="lockable" min="1" max="60"></label>
-
-                                <label>Long break (min) <input type="number" id="pomoLong" class="lockable" min="1" max="90"></label>
-
-                                <label>Rounds <input type="number" id="pomoRounds" class="lockable" min="1" max="8"></label>
-                            </details>
+                            <button type="button" class="parking-btn settings-btn" id="settingsBtn">Settings</button>
 
                             <button type="button" class="parking-btn" id="parkingBtn">Parking lot</button>
 
@@ -272,6 +261,25 @@
                     <span class="parking-note" id="parkingNote" aria-live="polite"></span>
                 </div>
             </form>
+        </dialog>
+
+        <!--Pomodoro settings: opens when the Settings button is pressed-->
+        <dialog class="parking-dialog settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle">Pomodoro settings</h2>
+            <p class="parking-hint" id="settingsHint">Change the lengths below. Changes save as you type.</p>
+            <div class="pomo-settings">
+                <label>Focus (min) <input type="number" id="pomoStudy" class="lockable" min="1" max="180"></label>
+
+                <label>Short break (min) 
+                <input type="number" id="pomoRest" class="lockable" min="1" max="60"></label>
+
+                <label>Long break (min) <input type="number" id="pomoLong" class="lockable" min="1" max="90"></label>
+
+                <label>Rounds <input type="number" id="pomoRounds" class="lockable" min="1" max="8"></label>
+            </div>
+            <div class="parking-actions">
+                <button type="button" class="save-btn" id="settingsDone">Done</button>
+            </div>
         </dialog>
 
         <!--JavaScript Links-->
