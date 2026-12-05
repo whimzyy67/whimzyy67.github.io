@@ -1,14 +1,20 @@
-/* Entry page: when "Click here to enter" is pressed, the Home star spirals
-   sideways around the Whimzyy logo, left to right (in front, then behind, then
-   in front again) and then the Home page opens. Skipped for people who prefer reduced motion. */
+/* Entry page: when "Click here to enter" is pressed, the site's icons spiral around ALL the content
+   (logo, tagline, the three words and the enter link), in front and then behind it, and then
+   the Home page opens. Skipped for people who prefer reduced motion. */
 (function () {
   var link = document.querySelector(".enter-link");
   var logo = document.querySelector(".logo");
   if (!link || !logo) { return; }
 
-  var STAR_SRC = "stickers/nav-home.png";       // the same star used for Home
-  var DURATION = 2300;                           // ms for the whole spiral
+  // every icon of the site (top bar, sidebar and account), each used once. The Whimzyy logo is not one of them.
+  var ICONS = [
+    "stickers/nav-home.png", "stickers/nav-work.png", "stickers/nav-about.png", "stickers/accounts.png",
+    "stickers/side-myday.png", "stickers/side-focus.png", "stickers/side-detox.png", "stickers/side-wellness.png",
+    "stickers/side-growth.png", "stickers/side-search.png", "stickers/side-vibe.png"
+  ];
+  var DURATION = 3400;                           // ms for the whole spiral
   var TURNS = 3;                                 // times it circles the logo
+  var AXIS = "vertical";                         // "vertical" = the stars climb from bottom to top; "horizontal" = they travel left to right
   var busy = false;
 
   var css = document.createElement("style");
@@ -31,32 +37,60 @@
     document.body.classList.add("enter-leaving");
 
     var dest = link.getAttribute("href");
-    var box = logo.getBoundingClientRect();
+    // the spiral goes around ALL the content (logo, tagline, the three words and the enter link), not only the logo
+    var content = document.querySelector(".entry") || document.body;
+    var l = Infinity, t = Infinity, r = -Infinity, bt = -Infinity;
+    function grow(q) {
+      if (!q || !q.width || !q.height) { return; }
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); bt = Math.max(bt, q.bottom);
+    }
+    Array.prototype.forEach.call(content.children, function (child) {
+      // measure only the real text and pictures, so a full-width box does not stretch the spiral across the whole screen
+      var walker = document.createTreeWalker(child, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null);
+      var node = child.nodeType === 1 && child.tagName === "IMG" ? child : walker.nextNode();
+      while (node) {
+        if (node.nodeType === 3) {
+          if (node.nodeValue.trim()) { var rg = document.createRange(); rg.selectNodeContents(node); grow(rg.getBoundingClientRect()); }
+        } else if (node.tagName === "IMG") {
+          grow(node.getBoundingClientRect());
+        }
+        node = child === node ? walker.nextNode() : walker.nextNode();
+      }
+      if (window.getComputedStyle(child).position === "static") { child.style.position = "relative"; child.style.zIndex = "10"; }
+    });
+    if (!isFinite(l)) { var lb = logo.getBoundingClientRect(); l = lb.left; t = lb.top; r = lb.right; bt = lb.bottom; }
+    var box = { left: l, right: r, top: t, bottom: bt, width: r - l, height: bt - t };
     var cx = box.left + box.width / 2;
     var cy = box.top + box.height / 2;
-    var ry = Math.max(box.height * 0.7, 70);               // how high and low the star swings
-    var left = box.left - 40;                              // starts just left of the logo
-    var right = box.right + 40;                            // ends just right of it
-
-    logo.style.position = "relative";
-    logo.style.zIndex = "10";
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var horizontal = AXIS === "horizontal";
+    // the loops are wide enough to go right round the content, but never off the screen
+    var ry = Math.max(box.height * 0.62, 90);              // how high and low the stars swing (horizontal spiral)
+    ry = Math.max(Math.min(ry, cy - 36, vh - cy - 36), 40);
+    var rx = Math.max(box.width / 2 + 70, 120);            // how far left and right they swing (vertical spiral)
+    rx = Math.max(Math.min(rx, cx - 36, vw - cx - 36), 60);
+    var left = box.left - 60, right = box.right + 60;       // start and end of the horizontal spiral
+    var topEdge = box.top - 50, bottomEdge = box.bottom + 50;  // start and end of the vertical spiral
+    topEdge = Math.max(topEdge, 30); bottomEdge = Math.min(bottomEdge, vh - 30);
 
     var fade = document.createElement("div");
     fade.className = "enter-fade";
     document.body.appendChild(fade);
 
-    // several stars share the spiral: each one starts a little later and a little further round the logo
-    var COUNT = 5;
+    // all the icons share the spiral: each one starts a little later and a little further round the content
+    var COUNT = ICONS.length;
+    var MAXLAG = 0.4;                                      // the last icon starts 40% of the way in
     var stars = [];
     for (var i = 0; i < COUNT; i++) {
+      var size = 44 + (i % 3) * 6;
       var img = document.createElement("img");
       img.className = "enter-star";
-      img.src = STAR_SRC;
+      img.src = ICONS[i];
       img.alt = "";
-      img.style.width = img.style.height = (i === 0 ? 58 : 40 + (i % 3) * 6) + "px";
-      img.style.margin = "-" + ((i === 0 ? 58 : 40 + (i % 3) * 6) / 2) + "px 0 0 -" + ((i === 0 ? 58 : 40 + (i % 3) * 6) / 2) + "px";
+      img.style.width = img.style.height = size + "px";
+      img.style.margin = "-" + (size / 2) + "px 0 0 -" + (size / 2) + "px";
       document.body.appendChild(img);
-      stars.push({ el: img, phase: (i / COUNT) * Math.PI * 2, lag: i * 0.07, swing: 0.8 + (i % 3) * 0.18, lastTrail: 0 });
+      stars.push({ el: img, src: ICONS[i], phase: (i / COUNT) * Math.PI * 2, lag: (i / (COUNT - 1)) * MAXLAG, swing: 0.8 + (i % 3) * 0.18, lastTrail: 0 });
     }
 
     var start = null;
@@ -64,12 +98,13 @@
     function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
     function place(st, now, t) {
-      var local = Math.min(Math.max((t - st.lag) / (1 - st.lag * (COUNT - 1) / 1.5), 0), 1);
+      var local = Math.min(Math.max((t - st.lag) / (1 - MAXLAG), 0), 1);
       var p = ease(local);
       var angle = Math.PI / 2 + st.phase + p * TURNS * Math.PI * 2;
       var depth = Math.sin(angle);
-      var x = left + (right - left) * p;
-      var y = cy + Math.cos(angle) * ry * st.swing;
+      var x, y;
+      if (horizontal) { x = left + (right - left) * p; y = cy + Math.cos(angle) * ry * st.swing; }
+      else { x = cx + Math.cos(angle) * rx * st.swing; y = bottomEdge + (topEdge - bottomEdge) * p; }
       var scale = 1 + depth * 0.3;
       st.el.style.zIndex = depth >= 0 ? "20" : "5";
       st.el.style.opacity = local <= 0 ? "0" : String(depth >= 0 ? 1 : 0.65);
@@ -78,7 +113,7 @@
         st.lastTrail = now;
         var dot = document.createElement("img");
         dot.className = "enter-trail";
-        dot.src = STAR_SRC;
+        dot.src = st.src;
         dot.alt = "";
         dot.style.zIndex = st.el.style.zIndex;
         dot.style.transform = "translate(" + x + "px," + y + "px) scale(" + (scale * 0.6) + ")";
@@ -98,7 +133,7 @@
         stars.forEach(function (st, i) {
           st.el.animate(
             [{ transform: st.el.style.transform, opacity: 1 },
-             { transform: "translate(" + (right + 10) + "px," + (cy + (i - 2) * 22) + "px) scale(2.2) rotate(900deg)", opacity: 0 }],
+             { transform: (horizontal ? "translate(" + (right + 10) + "px," + (cy + (i - COUNT / 2) * 22) + "px)" : "translate(" + (cx + (i - COUNT / 2) * 22) + "px," + (topEdge - 10) + "px)") + " scale(2.2) rotate(900deg)", opacity: 0 }],
             { duration: 380, easing: "ease-out", fill: "forwards" }
           );
         });
