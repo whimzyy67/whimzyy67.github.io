@@ -58,7 +58,7 @@
     var el = link.querySelector("img, svg, .icon") || link;   // it is the ICON that shakes and grows
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // desktop only: phones and tablets (small or touch screens) skip the effect and go straight to the slide
-    var small = window.matchMedia && window.matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1100px)").matches;
+    var small = window.matchMedia && window.matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse)").matches;
     if (reduce || small || !el.animate) { done(); return; }
 
     // the Whimzyy logo does not shake: it lights up with a gold glow and swells a little, then the page leaves

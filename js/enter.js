@@ -1,20 +1,27 @@
 /* Entry page: when "Click here to enter" is pressed, the site's icons spiral around ALL the content
-   (logo, tagline, the three words and the enter link), in front and then behind it, and then
-   the Home page opens. Skipped for people who prefer reduced motion. */
+   (logo, tagline, the three words and the enter link), shoot straight up, come back and scatter to the
+   left and right of the screen, shake, and then the Home page opens. Skipped for people who prefer reduced motion. */
 (function () {
   var link = document.querySelector(".enter-link");
   var logo = document.querySelector(".logo");
   if (!link || !logo) { return; }
 
-  // every icon of the site (top bar, sidebar and account), each used once. The Whimzyy logo is not one of them.
+  // Only the icons of the top bar and the side bar (the Whimzyy logo is left out).
   var ICONS = [
     "stickers/nav-home.png", "stickers/nav-work.png", "stickers/nav-about.png", "stickers/accounts.png",
     "stickers/side-myday.png", "stickers/side-focus.png", "stickers/side-detox.png", "stickers/side-wellness.png",
-    "stickers/side-growth.png", "stickers/side-search.png", "stickers/side-vibe.png"
+    "stickers/side-growth.png", "stickers/side-search.png", "stickers/side-vibe.png", "stickers/side-dayverse.png",
+    "stickers/side-productivity.png", "stickers/side-habits.png"
   ];
-  var DURATION = 3400;                           // ms for the whole spiral
-  var TURNS = 3;                                 // times it circles the logo
-  var AXIS = "vertical";                         // "vertical" = the stars climb from bottom to top; "horizontal" = they travel left to right
+  var BIG = 88, MID = 58;                        // two sizes: large and medium (px), they alternate
+  var ICON_SIZE = MID;
+  var TURNS = 2.5;                               // times each icon circles the content
+  var LAG = 150;                                  // ms between one icon starting and the next
+  var SPIRAL_MS = 3400;                          // 1: the spiral round the content
+  var UP_MS = 1000;                              // 2: shooting up off the top
+  var BACK_MS = 1300;                            // 3: coming back and spreading left and right
+  var SHAKE_MS = 1300;                           // 4: how long they stay on screen once settled
+  var SHAKE_ONLY_MS = 650;                       // ...and only the first part of that is the shake (two wiggles), then they rest
   var busy = false;
 
   var css = document.createElement("style");
@@ -25,13 +32,19 @@
     ".enter-leaving .enter-link{pointer-events:none}";
   document.head.appendChild(css);
 
+  // the animation is for desktop only: phones and tablets (small or touch screens) just open the page
+  function desktopOnly() {
+    if (!window.matchMedia) { return true; }
+    return window.matchMedia("(min-width: 901px)").matches && !window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  }
+
   function reduced() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   link.addEventListener("click", function (e) {
     if (busy || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) { return; }
-    if (reduced()) { return; }
+    if (reduced() || !desktopOnly()) { return; }
     e.preventDefault();
     busy = true;
     document.body.classList.add("enter-leaving");
@@ -63,26 +76,28 @@
     var cx = box.left + box.width / 2;
     var cy = box.top + box.height / 2;
     var vw = window.innerWidth, vh = window.innerHeight;
-    var horizontal = AXIS === "horizontal";
-    // the loops are wide enough to go right round the content, but never off the screen
-    var ry = Math.max(box.height * 0.62, 90);              // how high and low the stars swing (horizontal spiral)
-    ry = Math.max(Math.min(ry, cy - 36, vh - cy - 36), 40);
-    var rx = Math.max(box.width / 2 + 70, 120);            // how far left and right they swing (vertical spiral)
+    var rx = Math.max(box.width / 2 + 110, 170);            // how far left and right they swing round the content
     rx = Math.max(Math.min(rx, cx - 36, vw - cx - 36), 60);
-    var left = box.left - 60, right = box.right + 60;       // start and end of the horizontal spiral
-    var topEdge = box.top - 50, bottomEdge = box.bottom + 50;  // start and end of the vertical spiral
-    topEdge = Math.max(topEdge, 30); bottomEdge = Math.min(bottomEdge, vh - 30);
+    var topEdge = Math.max(box.top - 50, 30), bottomEdge = Math.min(box.bottom + 50, vh - 30);
 
     var fade = document.createElement("div");
     fade.className = "enter-fade";
     document.body.appendChild(fade);
 
-    // all the icons share the spiral: each one starts a little later and a little further round the content
+    // THE STORY (each icon follows it, a little after the one before):
+    //   1 spiral round the content, climbing   2 shoot straight up and off the top
+    //   3 come back down and scatter to the LEFT and RIGHT of the screen   4 shake there, then the page opens
     var COUNT = ICONS.length;
-    var MAXLAG = 0.4;                                      // the last icon starts 40% of the way in
     var stars = [];
+    // the screen is split into a grid and every icon gets its own cell (with a little random shift),
+    // so together they cover every part of the screen
+    var cols = vw > vh ? 5 : 3, rowsN = Math.ceil(COUNT / cols);
+    var cells = [];
+    for (var cr = 0; cr < rowsN; cr++) { for (var cc = 0; cc < cols; cc++) { cells.push([cc, cr]); } }
+    var order = [];   // fixed, mixed-up order so neighbours differ in size
+    for (var oi = 0; oi < cells.length; oi++) { order.push((oi * 7 + 3) % cells.length); }
     for (var i = 0; i < COUNT; i++) {
-      var size = 44 + (i % 3) * 6;
+      var size = i % 2 === 0 ? BIG : MID;
       var img = document.createElement("img");
       img.className = "enter-star";
       img.src = ICONS[i];
@@ -90,33 +105,110 @@
       img.style.width = img.style.height = size + "px";
       img.style.margin = "-" + (size / 2) + "px 0 0 -" + (size / 2) + "px";
       document.body.appendChild(img);
-      stars.push({ el: img, src: ICONS[i], phase: (i / COUNT) * Math.PI * 2, lag: (i / (COUNT - 1)) * MAXLAG, swing: 0.8 + (i % 3) * 0.18, lastTrail: 0 });
+      var cell = cells[order[i] % cells.length];
+      var rnd = function (n) { return Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453 % 1; };   // fixed "random" so every visit looks alike
+      var cw = vw / cols, ch = vh / rowsN;
+      var tx = Math.min(Math.max((cell[0] + 0.5) * cw + rnd(1) * cw * 0.22, size / 2 + 8), vw - size / 2 - 8);
+      var ty = Math.min(Math.max((cell[1] + 0.5) * ch + rnd(2) * ch * 0.22, size / 2 + 8), vh - size / 2 - 8);
+      // never rest on top of the logo or the text: if the spot touches the content, slide it out sideways
+      var padX = box.left - 30 - size / 2, padR = box.right + 30 + size / 2;
+      var padT = box.top - 30 - size / 2, padB = box.bottom + 30 + size / 2;
+      if (tx > padX && tx < padR && ty > padT && ty < padB) {
+        var toLeft = tx < cx;
+        var nx = toLeft ? padX : padR;
+        if (nx > size / 2 + 8 && nx < vw - size / 2 - 8) { tx = nx; }
+        else { ty = ty < cy ? Math.max(padT, size / 2 + 8) : Math.min(padB, vh - size / 2 - 8); }
+      }
+      stars.push({ el: img, src: ICONS[i], size: size, phase: (i / COUNT) * Math.PI * 2 - TURNS * Math.PI * 2 * (i * LAG) / SPIRAL_MS, delay: i * LAG, tx: tx, ty: ty, lastTrail: 0, shakeSeed: i * 1.7 });
     }
 
+    // spread the resting spots out: no icon may sit on another icon, or on the logo / text
+    var GAP = 16;
+    for (var iter = 0; iter < 200; iter++) {
+      var moved = false;
+      for (var m = 0; m < stars.length; m++) {
+        for (var n = m + 1; n < stars.length; n++) {
+          var A = stars[m], B = stars[n];
+          var dx = B.tx - A.tx, dy = B.ty - A.ty, d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+          var need = (A.size + B.size) / 2 + GAP;
+          if (d < need) {
+            var push = (need - d) / 2 + 0.5, ux = dx / d, uy = dy / d;
+            A.tx -= ux * push; A.ty -= uy * push; B.tx += ux * push; B.ty += uy * push; moved = true;
+          }
+        }
+      }
+      stars.forEach(function (S) {
+        var h = S.size / 2 + 22;                         // keep clear of the content box
+        var cl = box.left - h, cr = box.right + h, ct = box.top - h, cb = box.bottom + h;
+        if (S.tx > cl && S.tx < cr && S.ty > ct && S.ty < cb) {
+          var dl = S.tx - cl, dr = cr - S.tx, dt = S.ty - ct, db = cb - S.ty, mn = Math.min(dl, dr, dt, db);
+          if (mn === dl) { S.tx = cl; } else if (mn === dr) { S.tx = cr; } else if (mn === dt) { S.ty = ct; } else { S.ty = cb; }
+          moved = true;
+        }
+        var nx = Math.min(Math.max(S.tx, S.size / 2 + 8), vw - S.size / 2 - 8);
+        var ny = Math.min(Math.max(S.ty, S.size / 2 + 8), vh - S.size / 2 - 8);
+        if (nx !== S.tx || ny !== S.ty) { S.tx = nx; S.ty = ny; moved = true; }
+      });
+      if (!moved) { break; }
+    }
+
+    var exitY = -BIG * 1.2;                          // just above the top of the screen
+    var T_SPIRAL = SPIRAL_MS, T_UP = UP_MS, T_BACK = BACK_MS;
+    var TOTAL = (COUNT - 1) * LAG + T_SPIRAL + T_UP + T_BACK + SHAKE_MS;
+    var fading = false;
     var start = null;
 
-    function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeIn(t) { return t * t; }
+    function easeSine(t) { return Math.sin(t * Math.PI / 2); }
+    function backOut(t) { var c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }   // lands with a little bounce
 
-    function place(st, now, t) {
-      var local = Math.min(Math.max((t - st.lag) / (1 - MAXLAG), 0), 1);
-      var p = ease(local);
-      var angle = Math.PI / 2 + st.phase + p * TURNS * Math.PI * 2;
-      var depth = Math.sin(angle);
-      var x, y;
-      if (horizontal) { x = left + (right - left) * p; y = cy + Math.cos(angle) * ry * st.swing; }
-      else { x = cx + Math.cos(angle) * rx * st.swing; y = bottomEdge + (topEdge - bottomEdge) * p; }
-      var scale = 1 + depth * 0.3;
+    function place(st, now, elapsed) {
+      var e = elapsed - st.delay;
+      var x, y, angle, depth = 1, rot = 0, scale = 1, op = 1, trail = false, grow = 1;
+      if (e <= 0) {
+        op = 0; x = cx; y = bottomEdge;
+      } else if (e < T_SPIRAL) {
+        // 1: circle the content while climbing through it
+        var q = e / T_SPIRAL;
+        angle = Math.PI / 2 + st.phase + q * TURNS * Math.PI * 2;   // steady turning; the phase keeps the icons evenly spread round the circle
+        x = cx + Math.cos(angle) * rx;
+        y = bottomEdge + (topEdge - bottomEdge) * q;
+        depth = Math.sin(angle); scale = 1 + depth * 0.25; op = depth >= 0 ? 1 : 0.65; grow = 0.62;
+        rot = q * 360; trail = true;
+      } else if (e < T_SPIRAL + T_UP) {
+        // 2: straight up and out of the top (the sideways swing closes in to the middle line)
+        var u = (e - T_SPIRAL) / T_UP;
+        var a0 = Math.PI / 2 + st.phase + TURNS * Math.PI * 2;
+        x = cx + Math.cos(a0) * rx * (1 - easeOut(u));
+        y = topEdge + (exitY - topEdge) * easeIn(u);
+        depth = 1; scale = 1 + Math.sin(a0) * 0.25 * (1 - u); grow = 0.62 + 0.38 * u; rot = 360 + u * 360; trail = true;
+      } else if (e < T_SPIRAL + T_UP + T_BACK) {
+        // 3: back in from the top, flying out to its own spot on the left or right
+        var b = (e - T_SPIRAL - T_UP) / T_BACK;
+        var eb = backOut(b);
+        x = cx + (st.tx - cx) * easeOut(b);
+        y = exitY + (st.ty - exitY) * eb;
+        rot = 720 + b * 360; trail = true;
+      } else {
+        // 4: settled at its spot, shaking
+        // two wiggles (left-right-left-right), then perfectly still
+        var k = e - T_SPIRAL - T_UP - T_BACK;
+        var w = k < SHAKE_ONLY_MS ? Math.sin(k / SHAKE_ONLY_MS * Math.PI * 4) * (1 - k / SHAKE_ONLY_MS * 0.3) : 0;
+        x = st.tx + w * 5; y = st.ty;
+        rot = 1080 + w * 16;
+      }
       st.el.style.zIndex = depth >= 0 ? "20" : "5";
-      st.el.style.opacity = local <= 0 ? "0" : String(depth >= 0 ? 1 : 0.65);
-      st.el.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ") rotate(" + (p * 720) + "deg)";
-      if (local > 0 && local < 1 && now - st.lastTrail > 90) {
+      st.el.style.opacity = String(op);
+      st.el.style.transform = "translate(" + x + "px," + y + "px) scale(" + (scale * grow) + ") rotate(" + rot + "deg)";
+      if (trail && now - st.lastTrail > 150) {
         st.lastTrail = now;
         var dot = document.createElement("img");
         dot.className = "enter-trail";
         dot.src = st.src;
         dot.alt = "";
         dot.style.zIndex = st.el.style.zIndex;
-        dot.style.transform = "translate(" + x + "px," + y + "px) scale(" + (scale * 0.6) + ")";
+        dot.style.transform = "translate(" + x + "px," + y + "px) scale(" + (scale * grow * 0.6) + ")";
         document.body.appendChild(dot);
         dot.animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 480, easing: "ease-out" }).onfinish = function () { dot.remove(); };
       }
@@ -124,26 +216,18 @@
 
     function frame(now) {
       if (start === null) { start = now; }
-      var t = Math.min((now - start) / DURATION, 1);
-      stars.forEach(function (st) { place(st, now, t); });
-      if (t < 1) {
+      var elapsed = now - start;
+      stars.forEach(function (st) { place(st, now, elapsed); });
+      if (!fading && elapsed > TOTAL - 350) { fading = true; fade.style.opacity = "1"; }
+      if (elapsed < TOTAL) {
         requestAnimationFrame(frame);
       } else {
-        // a last pop for every star, then the page fades out and Home opens
-        stars.forEach(function (st, i) {
-          st.el.animate(
-            [{ transform: st.el.style.transform, opacity: 1 },
-             { transform: (horizontal ? "translate(" + (right + 10) + "px," + (cy + (i - COUNT / 2) * 22) + "px)" : "translate(" + (cx + (i - COUNT / 2) * 22) + "px," + (topEdge - 10) + "px)") + " scale(2.2) rotate(900deg)", opacity: 0 }],
-            { duration: 380, easing: "ease-out", fill: "forwards" }
-          );
-        });
-        fade.style.opacity = "1";
-        setTimeout(function () { window.location.href = dest; }, 380);
+        window.location.href = dest;
       }
     }
     requestAnimationFrame(frame);
 
     // safety net: never leave the visitor stuck on this page
-    setTimeout(function () { window.location.href = dest; }, DURATION + 1500);
+    setTimeout(function () { window.location.href = dest; }, TOTAL + 2500);
   });
 })();
