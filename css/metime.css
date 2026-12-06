@@ -1,0 +1,376 @@
+/* ==========================================================
+   metime.css  (linked to html/wellness.html, AFTER responsive.css)
+
+   The "Me Time" card on the Wellness page, and the full-screen room it opens.
+   Colours come from the theme variables, so the room changes with the theme
+   (--wine, --candle, --peach, --warm-beige, --marron-red ...).
+   Desktop only for now: the card is hidden on phones and tablets.
+   ========================================================== */
+
+/* ---------- 1. The card on the Wellness page ---------- */
+.metime-card{
+    grid-area: metime;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 12px 18px;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(150deg, var(--wine, #5A0F1E) 0%, var(--dark-cherry-red, #2E0A10) 100%);
+}
+.metime-card::after{                      /* a soft golden glow in the corner */
+    content: "";
+    position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 184, 61, .45), rgba(242, 184, 61, 0) 70%);
+    pointer-events: none;
+}
+.metime-card h2{ margin: 0; font-size: 30px; line-height: 1.1; position: relative; z-index: 1; }
+.mt-card-line{ margin: 0; font-family: "DM Sans", Arial, sans-serif; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--peach, #F4B393); position: relative; z-index: 1; }
+.metime-card .mt-open{
+    align-self: flex-start;
+    position: relative; z-index: 1;
+    padding: 8px 26px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--candle, #F2B83D);
+    color: #2A0A10;
+    font-family: inherit; font-size: 17px; font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.metime-card .mt-open:hover{ transform: translateY(-2px); box-shadow: 0 0 14px rgba(242, 184, 61, .6); }
+.metime-card .mt-open:focus-visible{ outline: 3px solid var(--butter, #F7E7A9); outline-offset: 3px; }
+.mt-card-ico{ position: absolute; right: 14px; bottom: 10px; width: 64px; height: 64px; object-fit: contain; z-index: 1; pointer-events: none; }
+
+/* desktop: the card joins the top row (Feeling | Water | Me Time).
+   The grid is split in twelfths so Feeling keeps most of its width and Me Time gets a compact slot. */
+@media (min-width: 1001px) and (not ((hover: none) and (pointer: coarse))){
+    .wellness-grid{
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-areas:
+            "head    head    head    head    head    head    head    head    head    head    head    head"
+            "checkin checkin checkin checkin checkin water   water   water   water   metime  metime  metime"
+            "stretch stretch stretch stretch breathe breathe breathe breathe remind  remind  remind  remind";
+    }
+    .metime-card h2{ font-size: 26px; }
+    .mt-card-line{ font-size: 13px; }
+}
+
+/* narrow desktop windows: one column, the card goes last */
+@media (min-width: 901px) and (max-width: 1000px){
+    .wellness-grid{
+        grid-template-areas: "head" "checkin" "water" "stretch" "breathe" "remind" "metime";
+    }
+}
+/* phones and tablets: not there yet */
+@media (max-width: 900px), (hover: none) and (pointer: coarse){
+    .metime-card{ display: none !important; }
+}
+
+/* ---------- 2. The room ---------- */
+html.mt-lock, html.mt-lock body{ overflow: hidden; }
+
+.mt-room{
+    position: fixed; inset: 0;
+    z-index: 5000;
+    overflow: hidden;
+    color: var(--warm-beige, #F3E5D0);
+    font-family: "DM Sans", Arial, sans-serif;
+    opacity: 0;
+    transition: opacity .35s ease;
+    background: #1a0408;
+}
+.mt-room[hidden]{ display: none; }
+.mt-room.mt-in{ opacity: 1; }
+
+.mt-bg, .mt-warm, .mt-vignette, .mt-dim, .mt-flies, .mt-widgets{ position: absolute; inset: 0; }
+.mt-bg{ background-size: cover; background-position: center; }
+.mt-warm{ background: #ff9a3c; mix-blend-mode: soft-light; pointer-events: none; opacity: 0; }
+.mt-vignette{ background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.6) 100%); pointer-events: none; }
+.mt-dim{ background: #000; opacity: 0; pointer-events: none; }
+.mt-flies{ pointer-events: none; overflow: hidden; }
+.mt-widgets{ pointer-events: none; }
+.mt-widgets > *{ pointer-events: auto; }
+
+/* fireflies */
+.mt-fly{
+    position: absolute; width: 7px; height: 7px; border-radius: 50%;
+    background: #ffe9a0;
+    box-shadow: 0 0 10px 3px rgba(255, 224, 130, .75);
+    opacity: .0;
+    animation: mt-drift 14s ease-in-out infinite alternate, mt-blink 3.5s ease-in-out infinite;
+}
+@keyframes mt-drift{ from{ margin: 0 0; } to{ margin: -90px 70px; } }
+@keyframes mt-blink{ 0%, 100%{ opacity: 0; } 50%{ opacity: .95; } }
+
+/* ---------- top bar and dock ---------- */
+.mt-top, .mt-dock{ position: absolute; z-index: 9000; transition: opacity .5s ease, transform .5s ease; }
+.mt-top{
+    left: 0; right: 0; top: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,0));
+}
+.mt-title{ position: absolute; left: 50%; transform: translateX(-50%); font-family: "Bricolage Grotesque", "DM Sans", sans-serif; font-weight: 800; font-size: 22px; color: var(--candle, #F2B83D); text-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; }
+.mt-top-right{ display: flex; align-items: center; gap: 10px; }
+.mt-btn{
+    border: 1px solid rgba(255,255,255,.25); background: rgba(30, 8, 12, .55); color: var(--warm-beige, #F3E5D0);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    padding: 8px 16px; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.mt-btn:hover{ background: rgba(60, 14, 22, .75); }
+.mt-icon{ padding: 8px 12px; }
+.mt-timer{ display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 14px; border-radius: 999px; background: rgba(30, 8, 12, .55); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; }
+.mt-timer-text{ font-weight: 700; font-size: 16px; }
+.mt-today{ font-size: 12px; opacity: .75; padding-right: 8px; }
+.mt-mini{ border: 0; border-radius: 999px; padding: 5px 12px; background: var(--candle, #F2B83D); color: #2A0A10; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+.mt-dock{
+    left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 8px 10px;
+    border-radius: 24px; background: rgba(30, 8, 12, .6); border: 1px solid rgba(255,255,255,.2);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.mt-dock-btn{
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 74px;
+    padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--warm-beige, #F3E5D0);
+    font-family: inherit; cursor: pointer; transition: background .15s ease, transform .15s ease;
+}
+.mt-dock-btn:hover{ background: rgba(255,255,255,.12); transform: translateY(-2px); }
+.mt-dock-btn.on{ background: var(--candle, #F2B83D); color: #2A0A10; }
+.mt-dock-ico{ font-size: 24px; line-height: 1; }
+.mt-dock-lbl{ font-size: 12px; font-weight: 700; }
+.mt-btn:focus-visible, .mt-dock-btn:focus-visible, .mt-mini:focus-visible, .mt-add:focus-visible, .mt-big:focus-visible,
+.mt-chip:focus-visible, .mt-tile:focus-visible, .mt-x:focus-visible, .mt-dot:focus-visible{ outline: 3px solid var(--candle, #F2B83D); outline-offset: 2px; }
+
+/* resting mouse: bars fade away */
+.mt-idle .mt-top{ opacity: 0; pointer-events: none; transform: translateY(-10px); }
+.mt-idle .mt-dock{ opacity: 0; pointer-events: none; transform: translate(-50%, 14px); }
+
+/* ---------- the panel above the dock ---------- */
+.mt-panel{
+    position: absolute; z-index: 9100; left: 50%; bottom: 112px; transform: translateX(-50%);
+    width: min(440px, calc(100% - 32px)); max-height: calc(100% - 200px); overflow-y: auto;
+    box-sizing: border-box; padding: 16px 18px 18px;
+    border-radius: 20px; background: rgba(36, 9, 14, .86); border: 1px solid rgba(255,255,255,.2);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+}
+.mt-panel[hidden]{ display: none; }
+.mt-panel-h{ margin: 0 0 4px; font-family: "Bricolage Grotesque", "DM Sans", sans-serif; font-size: 22px; color: var(--candle, #F2B83D); }
+.mt-panel-sub{ margin: 0 0 12px; font-size: 13px; line-height: 1.4; color: var(--peach, #F4B393); }
+.mt-label{ margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.mt-note{ margin: 10px 0 0; font-size: 12px; line-height: 1.4; opacity: .75; }
+.mt-form{ display: flex; gap: 8px; }
+.mt-form input[type="text"]{ flex: 1; min-width: 0; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: inherit; font: inherit; font-size: 14px; }
+.mt-form input::placeholder{ color: rgba(243,229,208,.55); }
+.mt-add, .mt-big{ border: 0; border-radius: 999px; padding: 10px 20px; background: var(--candle, #F2B83D); color: #2A0A10; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.mt-big{ display: block; width: 100%; margin: 4px 0 10px; }
+.mt-danger{ margin-top: 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,140,140,.6); background: transparent; color: #ffb4b4; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.mt-slider{ display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; font-weight: 500; }
+.mt-slider input[type="range"]{ width: 100%; accent-color: var(--candle, #F2B83D); }
+.mt-toggle{ display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-size: 14px; cursor: pointer; }
+.mt-toggle input{ width: 18px; height: 18px; accent-color: var(--candle, #F2B83D); }
+.mt-tiles{ display: flex; gap: 8px; flex-wrap: wrap; }
+.mt-chip.on{ border-color: var(--candle, #F2B83D); background: rgba(242, 184, 61, .25); box-shadow: 0 0 0 1px var(--candle, #F2B83D); }
+.mt-chips{ display: flex; gap: 6px; flex-wrap: wrap; }
+.mt-chip{ padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: inherit; font-family: inherit; font-size: 13px; cursor: pointer; }
+.mt-chip:hover{ background: rgba(255,255,255,.18); }
+
+/* ---------- floating things: sticky notes, players ---------- */
+.mt-w{
+    position: absolute; box-sizing: border-box; display: flex; flex-direction: column;
+    min-width: 150px; min-height: 90px; max-width: 94vw; max-height: 92vh;
+    resize: both; overflow: hidden; border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.4);
+    transition: box-shadow .2s ease;
+}
+.mt-w.dragging{ box-shadow: 0 18px 44px rgba(0,0,0,.55); }
+.mt-strip{ flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 28px; padding: 0 8px; cursor: grab; touch-action: none; user-select: none; }
+.mt-strip:active{ cursor: grabbing; }
+.mt-x{ border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; border-radius: 6px; }
+.mt-x:hover{ background: rgba(0,0,0,.15); }
+
+.mt-note-w{ background: var(--note-bg, #F7E7A9); color: var(--note-ink, #3a2a00); transform: rotate(var(--rot, 0deg)); border-radius: 6px 6px 14px 6px; }
+.mt-note-w .mt-strip{ background: rgba(0,0,0,.08); }
+.mt-note-w textarea{
+    flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; padding: 10px 12px 14px; border: 0; outline: 0; resize: none;
+    background: transparent; color: inherit; font-family: "Cormorant Garamond", "Times New Roman", Times, serif; font-weight: 600; font-size: 24px; line-height: 1.25;
+}
+.mt-note-w textarea::placeholder{ color: inherit; opacity: .45; }
+.mt-dots{ display: flex; gap: 5px; opacity: .0; transition: opacity .15s ease; }
+.mt-note-w:hover .mt-dots, .mt-note-w:focus-within .mt-dots{ opacity: 1; }
+.mt-dot{ width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.35); cursor: pointer; padding: 0; }
+.mt-notes-hidden .mt-note-w{ display: none; }
+
+.mt-player-w{ background: rgba(30, 8, 12, .85); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--warm-beige, #F3E5D0); }
+.mt-strip-p{ background: rgba(255,255,255,.08); }
+.mt-strip-title{ font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-frame{ flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: transparent; color-scheme: normal; }
+.mt-linkcard{ flex: 1 1 auto; display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: inherit; text-decoration: none; font-weight: 700; font-size: 16px; }
+.mt-linkcard:hover{ background: rgba(255,255,255,.08); }
+.mt-link-ico{ display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--candle, #F2B83D); color: #2A0A10; font-size: 18px; flex: 0 0 auto; }
+.mt-link-text{ overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- little messages ---------- */
+.mt-toast{
+    position: absolute; z-index: 9200; left: 50%; top: 64px; transform: translate(-50%, -10px);
+    padding: 10px 18px; border-radius: 999px; background: var(--candle, #F2B83D); color: #2A0A10; font-weight: 700; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; max-width: 90%; text-align: center;
+}
+.mt-toast.show{ opacity: 1; transform: translate(-50%, 0); }
+.mt-summary{
+    position: fixed; left: 50%; bottom: 28px; z-index: 6000; transform: translate(-50%, 20px);
+    padding: 12px 22px; border-radius: 999px; background: var(--candle, #F2B83D); color: #2A0A10; font-weight: 700; font-size: 16px;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease;
+}
+.mt-summary.show{ opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce){
+    .mt-room, .mt-top, .mt-dock, .mt-toast, .mt-summary{ transition: none; }
+    .mt-fly{ animation: none; opacity: .6; }
+}
+
+/* icons: your pictures from the stickers folder (or the emoji until they exist) */
+.mt-ico-img{ width: 100%; height: 100%; object-fit: contain; display: block; }
+.mt-dock-ico{ display: grid; place-items: center; width: 34px; height: 34px; font-size: 24px; line-height: 1; }
+.mt-ico-s{ display: inline-grid; place-items: center; width: 22px; height: 22px; vertical-align: middle; font-size: 16px; }
+
+/* ---------- background colours: a swatch with its name ---------- */
+.mt-tiles{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mt-tile{ display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; cursor: pointer; text-align: left; }
+.mt-swatch{ display: block; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); }
+.mt-tile-name{ font-size: 12px; font-weight: 700; line-height: 1.2; opacity: .9; }
+.mt-tile:hover .mt-swatch{ border-color: rgba(255,255,255,.7); }
+.mt-tile.on .mt-swatch{ border-color: var(--candle, #F2B83D); box-shadow: 0 0 0 2px var(--candle, #F2B83D); }
+.mt-tile.on .mt-tile-name{ color: var(--candle, #F2B83D); }
+
+/* pastel backgrounds: the title turns dark so it can be read */
+.mt-light .mt-title{ color: #4a1426; text-shadow: none; }
+.mt-light .mt-top{ background: linear-gradient(rgba(60, 20, 40, .25), rgba(0,0,0,0)); }
+.mt-light .mt-vignette{ background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(60, 20, 40, .35) 100%); }
+
+/* ---------- soothing effects ---------- */
+.mt-fx{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* twinkling stars */
+.mt-star{ position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,.8); opacity: .15; animation: mt-twinkle 4s ease-in-out infinite; }
+@keyframes mt-twinkle{ 0%, 100%{ opacity: .1; transform: scale(.7); } 50%{ opacity: 1; transform: scale(1.25); } }
+.mt-light .mt-star{ background: #fff; box-shadow: 0 0 8px 2px rgba(255,255,255,.95); }
+
+/* falling petals (they sway as they fall) */
+.mt-petal{
+    position: absolute; top: -8%; border-radius: 80% 0 80% 0; background: linear-gradient(135deg, #ffd0dc, #f59cb8);
+    animation: mt-fall 20s linear infinite;
+}
+@keyframes mt-fall{
+    0%{ transform: translate(0, -8vh) rotate(0deg); }
+    25%{ transform: translate(40px, 24vh) rotate(110deg); }
+    50%{ transform: translate(-30px, 55vh) rotate(220deg); }
+    75%{ transform: translate(45px, 82vh) rotate(320deg); }
+    100%{ transform: translate(-10px, 112vh) rotate(420deg); }
+}
+
+/* soft snow */
+.mt-flake{ position: absolute; top: -4%; border-radius: 50%; background: #fff; filter: blur(.6px); animation: mt-snow 18s linear infinite; }
+@keyframes mt-snow{
+    0%{ transform: translate(0, -5vh); }
+    33%{ transform: translate(24px, 36vh); }
+    66%{ transform: translate(-20px, 72vh); }
+    100%{ transform: translate(14px, 110vh); }
+}
+
+/* floating bubbles */
+.mt-bubble{
+    position: absolute; bottom: -90px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 28%, rgba(255,255,255,.55), rgba(255,255,255,.08) 55%, rgba(255,255,255,.18) 100%);
+    border: 1px solid rgba(255,255,255,.4);
+    animation: mt-rise 24s ease-in infinite;
+}
+@keyframes mt-rise{
+    0%{ transform: translate(0, 0); opacity: 0; }
+    10%{ opacity: .9; }
+    50%{ transform: translate(30px, -55vh); }
+    100%{ transform: translate(-20px, -120vh); opacity: 0; }
+}
+
+/* drifting mist */
+.mt-mist{
+    position: absolute; left: -40%; width: 80%; height: 38%; border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255,255,255,.28), rgba(255,255,255,0) 70%);
+    filter: blur(24px); animation: mt-mistdrift 80s linear infinite;
+}
+@keyframes mt-mistdrift{ from{ transform: translateX(0); } to{ transform: translateX(190%); } }
+
+/* aurora glow (soft pinks, lilacs and blues) */
+.mt-aur{ position: absolute; width: 70%; height: 60%; border-radius: 50%; filter: blur(70px); mix-blend-mode: screen; opacity: .38; animation: mt-aurora 26s ease-in-out infinite alternate; }
+.mt-aur-0{ left: -10%; top: -15%; background: #c9a8ff; }
+.mt-aur-1{ right: -15%; top: 5%; background: #ff9fc8; animation-duration: 32s; animation-delay: -8s; }
+.mt-aur-2{ left: 20%; bottom: -25%; background: #8fc7ff; animation-duration: 38s; animation-delay: -15s; }
+@keyframes mt-aurora{ from{ transform: translate(0, 0) scale(1); } to{ transform: translate(14%, 10%) scale(1.25); } }
+.mt-light .mt-aur{ mix-blend-mode: normal; opacity: .3; }
+
+/* candle flicker: a warm light that breathes from the bottom */
+.mt-candle{ position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 100%, rgba(255, 170, 70, .55), rgba(255, 170, 70, 0) 65%); animation: mt-flicker 3.2s ease-in-out infinite; }
+@keyframes mt-flicker{
+    0%, 100%{ opacity: .55; } 12%{ opacity: .8; } 25%{ opacity: .5; } 38%{ opacity: .85; } 52%{ opacity: .6; } 70%{ opacity: .9; } 85%{ opacity: .65; }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .mt-star, .mt-petal, .mt-flake, .mt-bubble, .mt-mist, .mt-aur, .mt-candle{ animation: none; }
+    .mt-petal, .mt-flake{ top: 30%; }
+}
+
+/* bigger dock icons */
+.mt-dock{ gap: 8px; padding: 10px 14px; border-radius: 28px; }
+.mt-dock-btn{ min-width: 98px; padding: 10px 12px 8px; gap: 4px; }
+.mt-dock-ico{ width: 56px; height: 56px; font-size: 40px; }
+.mt-dock-lbl{ font-size: 13px; }
+.mt-panel{ bottom: 150px; max-height: calc(100% - 240px); }
+.mt-toast{ top: 64px; }
+
+/* note strip: size buttons next to the delete cross */
+.mt-strip-right{ display: flex; align-items: center; gap: 4px; }
+.mt-sizer{ display: flex; gap: 2px; opacity: 0; transition: opacity .15s ease; }
+.mt-note-w:hover .mt-sizer, .mt-note-w:focus-within .mt-sizer{ opacity: 1; }
+.mt-sz{ border: 0; background: rgba(0,0,0,.12); color: inherit; font-family: "Cormorant Garamond", "Times New Roman", serif; font-weight: 700; font-size: 14px; line-height: 1; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.mt-sz:hover{ background: rgba(0,0,0,.25); }
+.mt-sz-big{ font-size: 17px; }
+.mt-sz:focus-visible{ outline: 3px solid var(--candle, #F2B83D); outline-offset: 2px; }
+
+/* slim dock, big icons: the names show as tooltips instead of text under the icons */
+.mt-dock{ gap: 6px; padding: 5px 10px; border-radius: 26px; }
+.mt-dock-btn{ min-width: 0; padding: 4px 8px; gap: 0; border-radius: 20px; }
+.mt-dock-ico{ width: 68px; height: 68px; font-size: 48px; }
+.mt-dock-lbl{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mt-dock-btn.on{ background: rgba(242, 184, 61, .85); }
+.mt-panel{ bottom: 118px; max-height: calc(100% - 200px); }
+.mt-dock{ bottom: 14px; }
+.metime-card .mt-card-ico{ transform-origin: 50% 80%; }
+
+/* an even slimmer dock (the icons stay big) */
+.mt-dock{ gap: 2px; padding: 2px 6px; border-radius: 22px; bottom: 12px; }
+.mt-dock-btn{ padding: 2px 4px; border-radius: 18px; }
+.mt-dock-ico{ width: 64px; height: 64px; font-size: 46px; }
+.mt-panel{ bottom: 100px; max-height: calc(100% - 180px); }
+
+/* the user's own background colour */
+.mt-own{ display: flex; align-items: center; gap: 12px; }
+.mt-colorpick{ width: 56px; height: 44px; padding: 0; border: 2px solid rgba(255,255,255,.4); border-radius: 12px; background: transparent; cursor: pointer; }
+.mt-colorpick::-webkit-color-swatch-wrapper{ padding: 2px; }
+.mt-colorpick::-webkit-color-swatch{ border: 0; border-radius: 8px; }
+.mt-colorpick::-moz-color-swatch{ border: 0; border-radius: 8px; }
+.mt-own-hint{ font-size: 13px; opacity: .8; line-height: 1.3; }
+
+/* saved colours with names */
+.mt-save{ margin-top: 10px; }
+.mt-mytile{ position: relative; }
+.mt-mytile .mt-tile{ width: 100%; }
+.mt-tile-x{ position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .15s ease; }
+.mt-mytile:hover .mt-tile-x, .mt-tile-x:focus-visible{ opacity: 1; }
+.mt-tile-x:focus-visible{ outline: 2px solid var(--candle, #F2B83D); }
