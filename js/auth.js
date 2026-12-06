@@ -291,6 +291,45 @@
     setTimeout(function () { a.input.focus(); }, 50);
   }
 
+  /* ---- the welcome pop-up: "Welcome" after creating an account, "Welcome back" after logging in ---- */
+  var pendingWelcome = null, welcomeBox = null, welcomeTimer = null;
+  function closeWelcome() {
+    clearTimeout(welcomeTimer);
+    if (welcomeBox) { var b = welcomeBox; welcomeBox = null; b.classList.remove("open"); setTimeout(function () { b.remove(); }, 250); }
+  }
+  function showWelcome(kind, name) {
+    closeWelcome();
+    var isNew = kind === "new";
+    var box = el("div", "acct-overlay acct-welcome");
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", isNew ? "Welcome to Whimzyy" : "Welcome back");
+    var card = el("div", "acct-card acct-welcome-card");
+    card.appendChild(el("div", "acct-welcome-emoji", isNew ? "🎉" : "💛"));
+    card.appendChild(el("h2", "", isNew ? "Welcome to Whimzyy, " + name + "!" : "Welcome back, " + name + "!"));
+    card.appendChild(el("p", "acct-sub", isNew
+      ? "Your account is ready. Your stars, tasks and journal will now be saved and synced on every device you log in on. Take a look around, and make it yours."
+      : "So good to see you again. Your stars, tasks and journal are syncing, so you can pick up right where you left off."));
+    var go = el("button", "acct-btn-main", isNew ? "Let's begin" : "Let's go");
+    go.type = "button";
+    go.addEventListener("click", closeWelcome);
+    card.appendChild(go);
+    box.appendChild(card);
+    box.addEventListener("click", function (e) { if (e.target === box) { closeWelcome(); } });
+    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { document.removeEventListener("keydown", esc); closeWelcome(); } });
+    document.body.appendChild(box);
+    welcomeBox = box;
+    requestAnimationFrame(function () { box.classList.add("open"); });
+    go.focus({ preventScroll: true });
+    welcomeTimer = setTimeout(closeWelcome, 7000);
+  }
+  // shows the pending welcome as soon as the person has a name (people who still have to choose a name see it after that)
+  function maybeWelcome(user) {
+    if (!pendingWelcome || !user || needsName(user)) { return; }
+    var kind = pendingWelcome; pendingWelcome = null;
+    showWelcome(kind, who(user));
+  }
+  window.WhimzyyAuth = window.WhimzyyAuth || {};
+  window.WhimzyyAuth.showWelcome = showWelcome;
+
   function setUser(u) {
     if (u && u.is_anonymous) {            // guest accounts no longer exist: an old guest session is ended and must log in
       if (client) { client.auth.signOut().then(function () { clearLocal(); location.reload(); }, function () {}); }
@@ -387,6 +426,7 @@
         askName = false;
         setUser(r.data.user);
         closeModal();
+        maybeWelcome(r.data.user);
       });
       card.appendChild(nform);
       modal.appendChild(card);
@@ -510,6 +550,8 @@
         btn.disabled = false; return;
       }
       closeModal();
+      pendingWelcome = signup ? "new" : "back";
+      maybeWelcome(r.data && r.data.user);
     } catch (e) { say("Something went wrong. Check your connection.", true); btn.disabled = false; }
   }
 

@@ -31,6 +31,15 @@
         <!--Stylesheet links-->
         <link rel="stylesheet" href="css/whimzyy.css">
 
+        <!--No animation on this page: switches off every animation and transition (the glass-break below uses the Web Animations API, which this does not touch)-->
+        <style>
+            *, *::before, *::after{
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
+        </style>
+
         <!--Theme Js link-->
         <script src="js/theme.js"></script>
     </head>
@@ -62,7 +71,7 @@
             
         </main>
 
-        <!--Star spiral when entering-->
+        <!--The logo cracks like glass and breaks away when entering-->
         <script src="js/enter.js"></script>
     </body>
 </html>
