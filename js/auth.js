@@ -293,12 +293,13 @@
 
   /* ---- the welcome pop-up: "Welcome" after creating an account, "Welcome back" after logging in ---- */
   var pendingWelcome = null, welcomeBox = null, welcomeTimer = null;
-  function closeWelcome() {
-    clearTimeout(welcomeTimer);
+  var WKEY = "whimzyy-welcome-pending";   // kept in sessionStorage, because logging in can reload the page once to pull saved data
+  function dropBox() {
     if (welcomeBox) { var b = welcomeBox; welcomeBox = null; b.classList.remove("open"); setTimeout(function () { b.remove(); }, 250); }
   }
+  function closeWelcome() { try { sessionStorage.removeItem(WKEY); } catch (e) { /* ignore */ } dropBox(); }
   function showWelcome(kind, name) {
-    closeWelcome();
+    dropBox();
     var isNew = kind === "new";
     var box = el("div", "acct-overlay acct-welcome");
     box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", isNew ? "Welcome to Whimzyy" : "Welcome back");
@@ -319,12 +320,13 @@
     welcomeBox = box;
     requestAnimationFrame(function () { box.classList.add("open"); });
     go.focus({ preventScroll: true });
-    welcomeTimer = setTimeout(closeWelcome, 7000);
   }
   // shows the pending welcome as soon as the person has a name (people who still have to choose a name see it after that)
   function maybeWelcome(user) {
-    if (!pendingWelcome || !user || needsName(user)) { return; }
-    var kind = pendingWelcome; pendingWelcome = null;
+    var kind = pendingWelcome;
+    if (!kind) { try { kind = sessionStorage.getItem(WKEY); } catch (e) { /* ignore */ } }
+    if (!kind || !user || needsName(user) || welcomeBox) { return; }
+    pendingWelcome = null;
     showWelcome(kind, who(user));
   }
   window.WhimzyyAuth = window.WhimzyyAuth || {};
@@ -341,6 +343,7 @@
     if (u && client) { setTimeout(function () { publishProgress(false); }, 3000); }
     if (needsPin(u)) { setTimeout(function () { if (needsPin(current)) { pinPrompt(current); } }, 1200); }
     askName = needsName(u);
+    if (u && !askName) { maybeWelcome(u); }
     if (u && gate) { gate = false; if (!askName) { closeModal(); } }
     if (askName) { openModal(); }
     if (!u && !gate && needsGate()) { gate = true; openModal(); }
@@ -551,6 +554,7 @@
       }
       closeModal();
       pendingWelcome = signup ? "new" : "back";
+      try { sessionStorage.setItem(WKEY, pendingWelcome); } catch (e3) { /* ignore */ }
       maybeWelcome(r.data && r.data.user);
     } catch (e) { say("Something went wrong. Check your connection.", true); btn.disabled = false; }
   }
