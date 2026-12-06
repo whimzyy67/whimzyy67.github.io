@@ -10,7 +10,7 @@
         <meta name="description" content="Productivity, but make it enchanted. A cozy dark corner for focus, wellness and study with friends.">
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="Whimzyy">
-        <meta property="og:title" content="Whimzyy">
+        <meta property="og:title" content="Whimzyy - Cozy Productivity, Focus &amp; Wellness App">
         <meta property="og:description" content="Productivity, but make it enchanted. A cozy dark corner for focus, wellness and study with friends.">
         <meta property="og:url" content="https://whimzyy67.github.io/index.html">
         <meta property="og:image" content="https://whimzyy67.github.io/social-preview.png">
@@ -21,9 +21,11 @@
         <meta name="twitter:card" content="summary_large_image">
         <meta name="theme-color" content="#1F0508">
         <!-- /share-preview -->
+        <link rel="canonical" href="https://whimzyy67.github.io/">
+        <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Whimzyy","alternateName":"Whimzyy app","url":"https://whimzyy67.github.io/","description":"Productivity, but make it enchanted. A cozy dark corner for focus, wellness and study with friends."}</script>
         <!--Used to adjust the webpage dimensions according to the device screen.-->
 
-        <title>Whimzyy</title>
+        <title>Whimzyy - Cozy Productivity, Focus &amp; Wellness App</title>
         
         <!--Font Family Used-->
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
@@ -31,7 +33,7 @@
         <!--Stylesheet links-->
         <link rel="stylesheet" href="css/whimzyy.css">
 
-        <!--No animation on this page: switches off every animation and transition (the glass-break below uses the Web Animations API, which this does not touch)-->
+        <!--No animation on this page: switches off every animation and transition (and there is no entering effect: the link just opens the Home page)-->
         <style>
             *, *::before, *::after{
                 animation: none !important;
@@ -63,6 +65,9 @@
                 <li>Heal</li>
             </ul>
 
+            <!--About text for search engines and screen readers (visually hidden; the page looks the same)-->
+            <p class="vh-about" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Whimzyy is a cozy, dark-themed productivity and wellness app. Plan your day with tasks and a journal, stay focused with a timer and pomodoro, build habits, breathe, stretch, drink water, check in with how you feel, and study together with friends.</p>
+
             <!--Link to the Home Page-->
             <a href="home.html" class="enter-link">
                 Click here to enter
@@ -71,7 +76,5 @@
             
         </main>
 
-        <!--The logo cracks like glass and breaks away when entering-->
-        <script src="js/enter.js"></script>
     </body>
 </html>

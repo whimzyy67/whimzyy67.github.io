@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /test-data.html
+Disallow: /html/test-data.html
+Disallow: /sql/
+
+Sitemap: https://whimzyy67.github.io/sitemap.xml
