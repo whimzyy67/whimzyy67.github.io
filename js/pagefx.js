@@ -76,8 +76,8 @@
       return;
     }
 
-    // only the three top-bar tabs (Work Space, Home, About Us) fly to the middle; every other tab just shakes in place
-    if (!link.closest(".top-nav")) {
+    // only the Work Space tab flies to the middle; every other tab (Home and About Us included) just shakes in place
+    if (nameOf(link.getAttribute("href") || "") !== "work-space" || !link.closest(".top-nav")) {
       var shake = el.animate([
         { rotate: "0deg",   scale: 1 },
         { rotate: "-10deg", scale: 1.06 },

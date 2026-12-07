@@ -959,22 +959,52 @@
     if (cardIco.complete && cardIco.naturalWidth === 0) { cardIco.remove(); }
   }
 
-  // clicking "Enter my room": the Me Time picture shakes, then the room opens (desktop only)
+  // clicking "Enter my room": the Me Time picture shakes, flies to the middle of the screen while it grows
+  // (the same effect as the Work Space tab), and then the room opens. Phones and tablets hide this card.
   openBtn.addEventListener("click", function () {
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var img = document.querySelector(".mt-card-ico");
-    var target = img && img.isConnected ? img : openBtn;
-    if (reduce || !target.animate || openBtn.classList.contains("mt-shaking")) { open(); return; }
+    if (reduce || openBtn.classList.contains("mt-shaking")) { open(); return; }
+    if (!(img && img.isConnected && img.animate && img.getBoundingClientRect().width)) {   // no picture: just open
+      open(); return;
+    }
     openBtn.classList.add("mt-shaking");
-    var anim = target.animate([
-      { transform: "rotate(0) scale(1)" },
-      { transform: "rotate(-14deg) scale(1.12)" },
-      { transform: "rotate(12deg) scale(1.12)" },
-      { transform: "rotate(-10deg) scale(1.1)" },
-      { transform: "rotate(8deg) scale(1.1)" },
-      { transform: "rotate(-4deg) scale(1.05)" },
-      { transform: "rotate(0) scale(1)" }
-    ], { duration: 520, easing: "ease-in-out" });
-    anim.onfinish = anim.oncancel = function () { openBtn.classList.remove("mt-shaking"); open(); };
+    var root = document.documentElement;
+    var z = parseFloat(getComputedStyle(root).zoom) || 1;            // the page is zoomed on big screens
+    var r = img.getBoundingClientRect();
+    var w = r.width / z, h = r.height / z, left = r.left / z, top = r.top / z;
+    var vw = root.clientWidth / z, vh = root.clientHeight / z;
+    var dx = vw / 2 - (left + w / 2), dy = vh / 2 - (top + h / 2);
+    var target = Math.min(vh * 0.42, vw * 0.3, 360);
+    var big = Math.min(Math.max(target / Math.max(w, h), 2.5), 10);
+
+    var fly = img.cloneNode(false);
+    fly.removeAttribute("id"); fly.className = "wz-fly";
+    fly.style.cssText = "position:fixed;left:" + left + "px;top:" + top + "px;width:" + w + "px;height:" + h +
+      "px;margin:0;z-index:2147483000;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 14px rgba(242,184,61,.8))";
+    document.body.appendChild(fly);
+    img.style.visibility = "hidden";
+    function pose(x, y, rot, sc) { return "translate(" + x + "px," + y + "px) rotate(" + rot + "deg) scale(" + sc + ")"; }
+    var anim = fly.animate([
+      { transform: pose(0, 0, 0, 1),      offset: 0 },
+      { transform: pose(0, 0, -10, 1.08), offset: 0.1 },
+      { transform: pose(0, 0, 10, 1.14),  offset: 0.2 },
+      { transform: pose(0, 0, -7, 1.2),   offset: 0.3 },
+      { transform: pose(0, 0, 7, 1.24),   offset: 0.4 },
+      { transform: pose(0, 0, 0, 1.28),   offset: 0.45, easing: "cubic-bezier(.5,0,.2,1)" },
+      { transform: pose(dx, dy, 0, big),  offset: 1 }
+    ], { duration: 950, fill: "forwards" });
+    var done = false;
+    function finish() {
+      if (done) { return; } done = true;
+      setTimeout(function () {
+        open();
+        var out = fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });   // the picture melts into the room
+        out.onfinish = function () { fly.remove(); img.style.visibility = ""; openBtn.classList.remove("mt-shaking"); };
+        setTimeout(function () { fly.remove(); img.style.visibility = ""; openBtn.classList.remove("mt-shaking"); }, 700);
+      }, 90);
+    }
+    anim.onfinish = finish;
+    setTimeout(finish, 1200);                                       // safety net
   });
 })();
