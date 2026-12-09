@@ -203,8 +203,20 @@ const THEMES = {
 };
 
 // gives the page the colors of a theme (inline values beat the colors in the CSS files)
+// a theme can only be used once it is unlocked in the star shop (Wine & Candle is free)
+function themeOwned(id) {
+  if (!THEMES[id]) { return false; }
+  if (id === "wine") { return true; }
+  try {
+    const state = JSON.parse(localStorage.getItem("whimzyy-rewards") || "null");
+    return Boolean(state && state.owned && state.owned["theme:" + id]);
+  } catch (error) {
+    return false;
+  }
+}
+
 function applyTheme(id) {
-  const theme = THEMES[id] || THEMES.wine;
+  const theme = THEMES[themeOwned(id) ? id : "wine"];
   const root = document.documentElement;
 
   Object.keys(theme.colors).forEach(function (variable) {
@@ -221,3 +233,27 @@ window.addEventListener("storage", function (event) {
     applyTheme(event.newValue || "wine");
   }
 });
+
+/* ---------- Glossy cards (every card on the site) ----------
+   Only shine is added: the card colours stay exactly as each page set them (they already follow the theme
+   through the colour names), so any theme you pick recolours the cards and the gloss sits on top of it.
+   Cards have no border, except the few important ones below, which get a thin 0.5px line. */
+(function () {
+  var CARDS = [
+    ".card", "[class$='-card']", "[class*='-card ']", ".stat-card", ".about-card", ".dv-card", ".st-box", ".st-w", ".st-modal",
+    ".st-global-box", ".st-homies-box", ".widget", ".panel", ".mt-panel", ".mt-player-w", ".sh-sc", ".sh-nbtn-card", ".sh-results",
+    ".wz-rot-card", ".dd-modal-card", ".acct-card", ".acct-welcome-card", ".story-pop-card"
+  ];
+  var IMPORTANT = [".sh-sc-global", ".sh-account", ".acct-card", ".acct-welcome-card", ".dd-modal-card", ".st-modal", ".story-pop-card", ".sh-nbtn-card"];
+  var gloss = "inset 0 1px 0 rgba(255,255,255,.30), inset 0 20px 26px -18px rgba(255,255,255,.24), inset 0 -16px 24px -14px rgba(0,0,0,.42), 0 8px 20px rgba(0,0,0,.35)";
+  var list = CARDS.join(",");
+  var css =
+    ":is(" + list + "){ box-shadow:" + gloss + " !important; border-color:transparent !important; }" +
+    ":is(" + list + "):hover{ box-shadow:" + gloss + ", 0 0 12px var(--butter, #C9941A) !important; }" +
+    ":is(" + IMPORTANT.join(",") + "){ border-style:solid !important; border-width:.5px !important; border-color:var(--candle, #E8B86D) !important; }" +
+    ".mt-panel, .mt-player-w{ background-color:color-mix(in srgb, var(--bg, #1F0508) 86%, transparent) !important; }";
+  var s = document.createElement("style");
+  s.id = "whimzyyGlossy";
+  s.textContent = css;
+  document.head.appendChild(s);
+})();
