@@ -159,7 +159,7 @@
         location.href = link.href;
       }
     }
-    shakeAndGrow(link, go);
+    if (link.classList.contains("back-growth")) { go(); } else { shakeAndGrow(link, go); }   // the "‹ Growth" button just goes back, no shaking
   });
 
   // back button: never leave the page stuck half-slid

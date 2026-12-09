@@ -244,16 +244,38 @@ window.addEventListener("storage", function (event) {
     ".st-global-box", ".st-homies-box", ".widget", ".panel", ".mt-panel", ".mt-player-w", ".sh-sc", ".sh-nbtn-card", ".sh-results",
     ".wz-rot-card", ".dd-modal-card", ".acct-card", ".acct-welcome-card", ".story-pop-card"
   ];
-  var IMPORTANT = [".sh-sc-global", ".sh-account", ".acct-card", ".acct-welcome-card", ".dd-modal-card", ".st-modal", ".story-pop-card", ".sh-nbtn-card"];
+  var IMPORTANT = [".sh-sc-global", ".sh-account", ".acct-card", ".acct-welcome-card", ".dd-modal-card", ".st-modal", ".story-pop-card", ".sh-nbtn-card", ".gw-card"];
   var gloss = "inset 0 1px 0 rgba(255,255,255,.30), inset 0 20px 26px -18px rgba(255,255,255,.24), inset 0 -16px 24px -14px rgba(0,0,0,.42), 0 8px 20px rgba(0,0,0,.35)";
   var list = CARDS.join(",");
   var css =
     ":is(" + list + "){ box-shadow:" + gloss + " !important; border-color:transparent !important; }" +
-    ":is(" + list + "):hover{ box-shadow:" + gloss + ", 0 0 12px var(--butter, #C9941A) !important; }" +
+    ":is(" + list + "):hover{ box-shadow:" + gloss + ", 0 0 12px 2px var(--card-glow, var(--butter, #C9941A)) !important; }" +
     ":is(" + IMPORTANT.join(",") + "){ border-style:solid !important; border-width:.5px !important; border-color:var(--candle, #E8B86D) !important; }" +
     ".mt-panel, .mt-player-w{ background-color:color-mix(in srgb, var(--bg, #1F0508) 86%, transparent) !important; }";
   var s = document.createElement("style");
   s.id = "whimzyyGlossy";
   s.textContent = css;
   document.head.appendChild(s);
+
+  /* Hover glow: a card with its own unique shade glows in that shade; the usual dark-red cards glow in the theme's gold. */
+  var BASE = ["marron-red", "dark-red", "wine", "wine-soft", "dark-cherry-red", "bg"];
+  function rgb(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) { return null; } var a = m[1].split(/[ ,\/]+/).map(parseFloat); return { r: a[0], g: a[1], b: a[2], a: a.length > 3 ? a[3] : 1 }; }
+  function near(x, y) { return Math.abs(x.r - y.r) + Math.abs(x.g - y.g) + Math.abs(x.b - y.b) < 36; }
+  var probe = null;
+  function varColour(name) {
+    if (!probe) { probe = document.createElement("i"); probe.style.cssText = "position:absolute;width:0;height:0;visibility:hidden"; document.documentElement.appendChild(probe); }
+    probe.style.backgroundColor = "var(--" + name + ")"; return rgb(getComputedStyle(probe).backgroundColor);
+  }
+  document.addEventListener("mouseover", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest(list) : null;
+    if (!t) { return; }
+    var cs = getComputedStyle(t), c = rgb(cs.backgroundColor);
+    if (!c || c.a < 0.5) {                          // gradient cards: use the shade the gradient starts with
+      var bi = cs.backgroundImage || "", g = /rgba?\([^)]*\)/.exec(bi), q = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(bi);
+      c = g && (!q || g.index < q.index) ? rgb(g[0]) : q ? { r: Math.round(q[1] * 255), g: Math.round(q[2] * 255), b: Math.round(q[3] * 255), a: 1 } : null;
+    }
+    var unique = c && c.a > 0.5 && !BASE.some(function (n) { var b = varColour(n); return b && near(c, b); });
+    if (unique) { t.style.setProperty("--card-glow", "rgb(" + c.r + "," + c.g + "," + c.b + ")"); }
+    else { t.style.removeProperty("--card-glow"); }
+  }, { passive: true });
 })();
