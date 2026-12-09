@@ -221,6 +221,10 @@
       st.style.alignSelf = "center"; st.style.margin = "8px 0 2px";
       st.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl; });
       accountBox.appendChild(st);
+      var gb = el("button", "wz-study-btn", "🌍 Global study room · up to 100 students"); gb.type = "button";
+      gb.style.alignSelf = "center"; gb.style.margin = "2px 0 2px";
+      gb.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl + "?room=GLOBAL1&mode=global"; });
+      accountBox.appendChild(gb);
     }
 
     var priv = el("div", "sh-privacy");

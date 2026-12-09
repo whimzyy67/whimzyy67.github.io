@@ -394,3 +394,31 @@ body.st-side-closed .st-side{ display:none; }
 /* Bricolage Grotesque for titles, labels and buttons */
 .st-chat-head b,.st-sbtn small,.st-w-title,.st-name,.st-code,.st-chip,.st-btn,.st-sub,.st-abar{ font-family:"Bricolage Grotesque","DM Sans",Arial,sans-serif; }
 .st-chat-head b{ font-weight:700; font-size:17px; }
+
+
+/* ---- Global study room ---- */
+.st-global-box{ margin-bottom:14px; }
+.st-prow{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.st-tact{ position:absolute; top:6px; left:6px; z-index:3; display:flex; gap:4px; opacity:0; transition:opacity .15s ease; }
+.st-tile:hover .st-tact,.st-tact:focus-within{ opacity:1; }
+.st-tact .st-chip{ font-size:11px; padding:3px 8px; background:rgba(0,0,0,.55); }
+@media (hover:none){ .st-tact{ opacity:.9; } }
+#stPeopleList{ max-height:56vh; overflow:auto; }
+#stCount{ margin-left:2px; }
+
+/* Global room: your own colour theme (the colour wheel sets --st-* on the body; the shades below follow it) */
+body.st-body.st-global{ background:radial-gradient(ellipse at 50% 0%, var(--st-wine) 0%, var(--st-bg) 68%) fixed; }
+@supports (color: color-mix(in srgb, red, blue)){
+  body.st-global{
+    --st-gold-soft: color-mix(in srgb, var(--st-gold) 20%, transparent);
+    --st-glass: color-mix(in srgb, var(--st-wine) 72%, transparent);
+    --st-dim: color-mix(in srgb, var(--st-bg) 80%, transparent);
+    --st-soft: color-mix(in srgb, var(--st-text) 8%, transparent);
+  }
+}
+.st-wheelbox{ display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+.st-wheelwrap{ position:relative; width:180px; height:180px; touch-action:none; cursor:crosshair; }
+.st-wheelwrap canvas{ width:180px; height:180px; border-radius:50%; display:block; box-shadow:0 0 0 3px var(--st-gold-soft); }
+.st-wheel-dot{ position:absolute; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,0,0,.5); pointer-events:none; }
+.st-swatch{ display:inline-block; width:28px; height:28px; border-radius:50%; border:2px solid var(--st-text); background:var(--st-gold); }
+.st-mini{ width:14px; height:14px; vertical-align:-2px; margin-right:4px; object-fit:contain; }

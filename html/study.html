@@ -50,6 +50,12 @@
             <h2>Study with your homies</h2>
             <p class="st-sub">Video and chat only, no voice. Everyone studies quietly together with a shared timer.</p>
 
+            <div class="st-box st-global-box">
+                <h3>Global study room</h3>
+                <p>Study quietly with students from everywhere, up to 100 per room. Share your camera, see who is studying, follow people you like. Camera only: no voice and no chat.</p>
+                <button type="button" class="st-btn" id="stGlobal">Join the global room</button>
+            </div>
+
             <div class="st-lobby-grid">
                 <div class="st-box">
                     <h3>Create a group room</h3>
@@ -121,6 +127,7 @@
             <aside class="st-side" id="stSide" aria-label="Room tools">
                 <button type="button" class="st-sbtn" id="stSideVibes" hidden title="Vibes: background, ambience, music, widgets"><img class="st-ico" src="../stickers/study-vibes.png" alt=""><small>Vibes</small></button>
                 <button type="button" class="st-sbtn" id="stSideHomies" hidden title="Add homies: room code, link and invites"><img class="st-ico" src="../stickers/study-homies.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👥'}))"><small>Homies</small></button>
+                <button type="button" class="st-sbtn" id="stSideInfo" hidden title="People: who is studying, follow, mute, report"><img class="st-ico st-people-ico" src="../stickers/study-homies.png" alt=""><small>People</small></button>
                 <button type="button" class="st-sbtn" id="stSideChat" title="Chat"><img class="st-ico" src="../stickers/study-chat.png" alt=""><small>Chat</small><i class="st-dot" id="stSideDot" hidden></i></button>
                 <button type="button" class="st-sbtn close" id="stSideClose" title="Close sidebar"><span aria-hidden="true">»</span><small>Hide</small></button>
             </aside>
@@ -138,6 +145,7 @@
             <div class="st-controls">
                 <button type="button" class="st-ctl" id="stCam"><span class="st-ico-w"><img class="st-ico" src="../stickers/study-camera.png" alt=""></span><span id="stCamLbl">Camera on</span></button>
                 <button type="button" class="st-ctl" id="stVibesBtn" hidden><span aria-hidden="true">🎵</span><span>Vibes</span></button>
+                <button type="button" class="st-ctl" id="stPeopleBtn" hidden title="Who is studying"><span class="st-ico-w"><img class="st-ico st-people-ico" src="../stickers/study-homies.png" alt=""></span><span>People <b id="stCount">1</b></span></button>
                 <button type="button" class="st-ctl" id="stChatBtn"><span aria-hidden="true">💬</span><span>Chat</span><i class="st-dot" id="stDot" hidden></i></button>
                 <button type="button" class="st-ctl" id="stFull" hidden><span aria-hidden="true">⛶</span><span id="stFullLbl">Full screen</span></button>
                 <button type="button" class="st-ctl leave" id="stLeave"><span class="st-ico-w"><img class="st-ico" src="../stickers/study-leave.png" alt=""></span><span>Leave</span></button>
@@ -158,6 +166,29 @@
             </div>
         </div>
 
+        <!-- Global room: everyone who is studying, with Follow / Mute / Report -->
+        <div class="st-veil" id="stPeople" hidden>
+            <div class="st-modal" role="dialog" aria-modal="true" aria-label="People studying">
+                <div class="st-chat-head"><b>Who is studying</b><button type="button" class="st-x" id="stPeopleClose" aria-label="Close">&times;</button></div>
+                <p class="st-sub" id="stPeopleSub"></p>
+                <ul class="st-invite-list" id="stPeopleList"></ul>
+            </div>
+        </div>
+
+        <!-- Global room: report a video -->
+        <div class="st-veil" id="stReport" hidden>
+            <div class="st-modal" role="dialog" aria-modal="true" aria-label="Report">
+                <div class="st-chat-head"><b>Report <span id="stReportWho"></span></b><button type="button" class="st-x" id="stReportClose" aria-label="Close">&times;</button></div>
+                <p class="st-sub">What is wrong? Their video will be hidden for you either way.</p>
+                <div class="st-opts">
+                    <button type="button" class="st-btn" data-reason="inappropriate video">Inappropriate video</button>
+                    <button type="button" class="st-btn" data-reason="harassment or bullying">Harassment or bullying</button>
+                    <button type="button" class="st-btn" data-reason="spam or something else">Spam or something else</button>
+                </div>
+                <p class="st-status" id="stReportMsg" role="status"></p>
+            </div>
+        </div>
+
         <!-- Invite homies (group rooms) -->
         <div class="st-veil" id="stInvite" hidden>
             <div class="st-modal" role="dialog" aria-modal="true" aria-label="Invite homies">
@@ -170,11 +201,20 @@
         <!-- Vibes: ambience, music and widgets (1-to-1 and group rooms; only you hear and see these) -->
         <div class="st-veil" id="stVibes" hidden>
             <div class="st-modal st-vibes" role="dialog" aria-modal="true" aria-label="Vibes">
-                <div class="st-chat-head"><b>Vibes 🎵</b><button type="button" class="st-x" id="stVibesClose" aria-label="Close">&times;</button></div>
+                <div class="st-chat-head"><b id="stVibesTitle">Vibes 🎵</b><button type="button" class="st-x" id="stVibesClose" aria-label="Close">&times;</button></div>
                 <p class="st-sub">Only you hear and see these. Everyone can set their own.</p>
 
-                <h3 class="st-h3">Background</h3>
-                <div class="st-bgrow"><button type="button" class="st-chip" id="stBgPrev" aria-label="Previous background">&lsaquo;</button><span id="stBgName"></span><button type="button" class="st-chip" id="stBgNext" aria-label="Next background">&rsaquo;</button></div>
+                <div id="stColorSec" hidden>
+                    <h3 class="st-h3">Your colour</h3>
+                    <p class="st-sub">Pick a colour and the whole room becomes that colour. Only you see it.</p>
+                    <div class="st-wheelbox">
+                        <div class="st-wheelwrap" id="stWheelWrap"><canvas id="stWheel" width="180" height="180" aria-label="Colour wheel"></canvas><i class="st-wheel-dot" id="stWheelDot"></i></div>
+                        <label class="st-vol">Light / dark <input type="range" id="stLight" min="35" max="80" step="1" value="60" aria-label="How light the colour is"></label>
+                        <div class="st-row"><span class="st-swatch" id="stSwatch" aria-hidden="true"></span><button type="button" class="st-chip" id="stColorReset">Back to the Whimzyy colours</button></div>
+                    </div>
+                </div>
+                <h3 class="st-h3" id="stBgH">Background</h3>
+                <div class="st-bgrow" id="stBgRow"><button type="button" class="st-chip" id="stBgPrev" aria-label="Previous background">&lsaquo;</button><span id="stBgName"></span><button type="button" class="st-chip" id="stBgNext" aria-label="Next background">&rsaquo;</button></div>
 
                 <h3 class="st-h3">Ambience</h3>
                 <div class="st-opts" id="stAmbOpts"></div>
