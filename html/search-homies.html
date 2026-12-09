@@ -136,28 +136,31 @@
         <main class="content">
             <div class="sh-page">
 
-                <!--Top: search-->
+                <!--Top: search (study buttons are added beside it by search-homies.js; results drop down under it)-->
                 <form class="sh-search card" id="shSearchForm" role="search">
                     <span class="sh-search-ico" aria-hidden="true">🔍</span>
                     <input type="search" id="shSearch" placeholder="Search by @username" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Search by username">
+                    <div class="sh-results card sh-drop" id="shResults" aria-live="polite" hidden></div>
                 </form>
 
-                <!--Left 60%: search results above, your account below-->
+                <!--Left: study strip, then your homies (Following / Followers / Requests)-->
                 <section class="sh-left">
-                    <div class="sh-results card" id="shResults" aria-live="polite">
-                        <p class="sh-hint">Type a username above to find your friends and follow them.</p>
-                    </div>
-                    <div class="sh-account card" id="shAccount"></div>
+                    <div class="sh-study" id="shStudy"></div>
+                    <section class="sh-right card" aria-label="Friends">
+                        <div class="sh-tabs" role="tablist">
+                            <button type="button" class="sh-tab active" id="shTabFollowing" role="tab" aria-selected="true">Following</button>
+                            <button type="button" class="sh-tab" id="shTabFollowers" role="tab" aria-selected="false">Followers</button>
+                            <button type="button" class="sh-tab" id="shTabRequests" role="tab" aria-selected="false">Requests</button>
+                        </div>
+                        <ul class="sh-list" id="shList"></ul>
+                    </section>
                 </section>
 
-                <!--Right 40%: friends you follow-->
-                <section class="sh-right card" aria-label="Friends">
-                    <div class="sh-tabs" role="tablist">
-                        <button type="button" class="sh-tab active" id="shTabFollowing" role="tab" aria-selected="true">Following</button>
-                        <button type="button" class="sh-tab" id="shTabFollowers" role="tab" aria-selected="false">Followers</button>
-                    </div>
-                    <ul class="sh-list" id="shList"></ul>
-                </section>
+                <!--Right: you, and your activity-->
+                <aside class="sh-side">
+                    <div class="sh-account card" id="shAccount"></div>
+                    <div class="sh-activity card" id="shActivity" aria-label="Activity"></div>
+                </aside>
 
             </div>
         </main>

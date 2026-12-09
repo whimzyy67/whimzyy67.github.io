@@ -499,16 +499,27 @@
   }
   function gFollow(x, btn) {
     if (!x.uid || x.uid === me.id) { return; }
-    btn.disabled = true;
+    if (btn.disabled) { return; }
+    btn.disabled = true; var was = btn.textContent; btn.textContent = "…";
     var st = following[x.uid];
-    var q2 = st ? client.from("follows").delete().eq("follower_id", me.id).eq("followee_id", x.uid)
-                : client.from("follows").insert({ follower_id: me.id, followee_id: x.uid }).select("status").maybeSingle();
-    q2.then(function (r) {
-      btn.disabled = false;
-      if (r && r.error) { toast("Could not do that right now. Try again in a moment."); return; }
-      if (st) { delete following[x.uid]; } else { following[x.uid] = (r.data && r.data.status) || "pending"; }
-      gPaintPeople();
-    }, function () { btn.disabled = false; toast("Could not do that right now. Try again in a moment."); });
+    function fail(why) { btn.disabled = false; btn.textContent = was; console.warn("Whimzyy follow:", why); toast("Could not do that right now. Try again in a moment."); }
+    if (st) {
+      client.from("follows").delete().eq("follower_id", me.id).eq("followee_id", x.uid).then(function (r) {
+        if (r && r.error) { fail(r.error); return; }
+        delete following[x.uid]; btn.disabled = false; gPaintPeople(); toast(st === "accepted" ? "You unfollowed " + x.name + "." : "Request to " + x.name + " cancelled.");
+      }, fail);
+      return;
+    }
+    client.from("follows").insert({ follower_id: me.id, followee_id: x.uid }).select("status").maybeSingle().then(function (r) {
+      if (r && r.error) { fail(r.error); return; }
+      var status = r && r.data && r.data.status;
+      function done(stt) {
+        following[x.uid] = stt === "accepted" ? "accepted" : "pending"; btn.disabled = false; gPaintPeople();
+        toast(stt === "accepted" ? "You are now following " + x.name + " ✅" : "Request sent to " + x.name + ". Waiting for their approval ⏳");
+      }
+      if (status) { done(status); return; }
+      client.from("follows").select("status").eq("follower_id", me.id).eq("followee_id", x.uid).maybeSingle().then(function (q) { done(q && q.data && q.data.status); }, function () { done("pending"); });
+    }, fail);
   }
   var reportFor = null;
   function gReport(id) {
@@ -537,7 +548,7 @@
       li.appendChild(who);
       if (x.id !== peerId && x.uid) {
         var row = el("div", "st-prow");
-        var f = el("button", "st-chip", following[x.uid] === "accepted" ? "Following" : following[x.uid] ? "Requested" : "Follow"); f.type = "button";
+        var f = el("button", "st-chip", following[x.uid] === "accepted" ? "Following ✓" : following[x.uid] ? "Requested ⏳" : "Follow"); f.type = "button";
         f.addEventListener("click", function () { gFollow(x, f); });
         var m = el("button", "st-chip", muted[x.id] ? "Show" : "Mute"); m.type = "button"; m.title = muted[x.id] ? "Show this person's video again" : "Hide this person's video (only for you)";
         m.addEventListener("click", function () { gMute(x.id, !muted[x.id]); });

@@ -10,6 +10,11 @@
   var listBox = document.getElementById("shList");
   var tabFollowing = document.getElementById("shTabFollowing");
   var tabFollowers = document.getElementById("shTabFollowers");
+  var tabRequests = document.getElementById("shTabRequests");
+  var activityBox = document.getElementById("shActivity");
+  var studyBox = document.getElementById("shStudy");
+  var PHONE_Q = "(max-width: 820px), (hover: none) and (pointer: coarse) and (max-width: 1100px)";
+  function isPhone() { return !!(window.matchMedia && window.matchMedia(PHONE_Q).matches); }
 
   var auth = null, me = null, profile = null, tab = "following", following = {}, timer = null;
 
@@ -27,7 +32,7 @@
       if (window.WhimzyyAuth && window.WhimzyyAuth.loaded) { window.removeEventListener("whimzyy-auth", h); ok(); }
     });
   }
-  function note(box, text) { box.textContent = ""; box.appendChild(el("p", box === resultsBox ? "sh-hint" : "sh-empty", text)); }
+  function note(box, text) { box.textContent = ""; if (box === resultsBox) { box.hidden = false; } box.appendChild(el("p", box === resultsBox ? "sh-hint" : "sh-empty", text)); }
   function db() { return auth.client; }
   function firstName(u) {
     var m = (u && u.user_metadata) || {};
@@ -66,10 +71,12 @@
       if (e.target.closest("button")) { return; }
       if (window.WzDump) { window.WzDump.openGallery({ userId: p.user_id, name: p.display_name || p.username, isMe: false }); }
     });
+    row.dataset.uid = p.user_id;
     row.appendChild(paintAvatar(el("div", "sh-avatar small", (p.display_name || p.username || "?").charAt(0)), p));
     var id = el("div", "sh-id");
     id.appendChild(el("h2", "", p.display_name || p.username));
     id.appendChild(el("p", "", "@" + p.username));
+    id.appendChild(el("p", "sh-live", "studying now"));
     row.appendChild(id);
     if (extra && window.WzStudy && following[p.user_id] === "accepted") {
       // homies you follow get a "Study" button beside Follow: it rings them for a 1-to-1 study session
@@ -79,6 +86,7 @@
       acts.appendChild(sb); acts.appendChild(extra);
       row.appendChild(acts);
     } else if (extra) { row.appendChild(extra); } else { row.appendChild(el("span")); }
+    markLiveRow(row);
     var bar = el("div", "sh-bar");
     if (p.progress == null) {
       bar.appendChild(el("span", "", "🔒 Progress is private"));
@@ -95,8 +103,14 @@
   function followLabel(id, fromFollowers) {
     var st = following[id];
     if (st === "accepted") { return "Following"; }
-    if (st === "pending") { return "Requested"; }
+    if (st === "pending") { return "Requested ⏳"; }
     return fromFollowers ? "Follow back" : "Follow";
+  }
+  function flash(text) {
+    var t = document.getElementById("shFlash");
+    if (!t) { t = el("div", "sh-flash"); t.id = "shFlash"; t.setAttribute("role", "status"); document.body.appendChild(t);
+      var st = el("style"); st.textContent = ".sh-flash{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9999;background:var(--gold,#F2B83D);color:#2b0a12;font:700 14px \"DM Sans\",Arial,sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:90vw;text-align:center}.sh-flash[hidden]{display:none}"; document.head.appendChild(st); }
+    t.textContent = text; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(function () { t.hidden = true; }, 3200);
   }
   function followButton(p, onChange, fromFollowers) {
     var b = el("button", "sh-follow" + (following[p.user_id] ? " on" : ""), followLabel(p.user_id, fromFollowers));
@@ -108,7 +122,12 @@
         if (!d.error) { delete following[p.user_id]; }
       } else {
         var r = await db().from("follows").insert({ follower_id: me.id, followee_id: p.user_id }).select("status").maybeSingle();
-        if (!r.error) { following[p.user_id] = (r.data && r.data.status) || "pending"; }
+        if (!r.error) {
+          var stt = r.data && r.data.status;
+          if (!stt) { var q = await db().from("follows").select("status").eq("follower_id", me.id).eq("followee_id", p.user_id).maybeSingle(); stt = q && q.data && q.data.status; }
+          following[p.user_id] = stt === "accepted" ? "accepted" : "pending";
+          flash(stt === "accepted" ? "You are now following " + (p.display_name || p.username) + " ✅" : "Request sent. Waiting for " + (p.display_name || p.username) + " to approve ⏳");
+        } else { flash("Could not do that right now. Try again in a moment."); }
       }
       b.disabled = false;
       b.textContent = followLabel(p.user_id, fromFollowers);
@@ -216,16 +235,7 @@
     stats.appendChild(s4);
     accountBox.appendChild(stats);
 
-    if (window.WzStudy) {
-      var st = el("button", "wz-study-btn", "📚 Study together · create or join a group room"); st.type = "button";
-      st.style.alignSelf = "center"; st.style.margin = "8px 0 2px";
-      st.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl; });
-      accountBox.appendChild(st);
-      var gb = el("button", "wz-study-btn", "🌍 Global study room · up to 100 students"); gb.type = "button";
-      gb.style.alignSelf = "center"; gb.style.margin = "2px 0 2px";
-      gb.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl + "?room=GLOBAL1&mode=global"; });
-      accountBox.appendChild(gb);
-    }
+    addStudyButtons();                      // Global study room + Create / join a room: they sit beside the search box
 
     var priv = el("div", "sh-privacy");
     var sw = el("button", "sh-switch"); sw.type = "button"; sw.setAttribute("role", "switch");
@@ -287,13 +297,13 @@
   /* ---------- search ---------- */
   async function runSearch() {
     var q = searchInput.value.trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_.]/g, "");
-    if (!q) { note(resultsBox, "Type a username above to find your friends and follow them."); return; }
+    if (!q) { resultsBox.hidden = true; resultsBox.textContent = ""; return; }
     note(resultsBox, "Searching…");
     var r = await db().from("public_profiles").select("*").ilike("username", q + "%").neq("user_id", me.id).limit(10);
     if (r.error) { note(resultsBox, "Search failed. Did you run sql/growth.sql in Supabase?"); return; }
     var rows = r.data || [];
     if (!rows.length) { note(resultsBox, "No one found with “" + q + "”."); return; }
-    resultsBox.textContent = "";
+    resultsBox.textContent = ""; resultsBox.hidden = false;
     var ul = el("ul", "sh-list");
     rows.forEach(function (p) {
       ul.appendChild(personRow(p, followButton(p, function () { paintList(); paintAccount(); })));
@@ -302,8 +312,27 @@
   }
 
   /* ---------- notifications: the bell in the corner (needs sql/follow-requests.sql) ---------- */
-  var bell = null, bellDot = null, panel = null, notes = [], people = {}, panelOpen = false, shown = [], noteTimer = null, notesOk = true;
+  var notes = [], people = {}, panelOpen = false, shown = [], noteTimer = null, notesOk = true, notesStarted = false;
   var INFO = { followed: 1, accepted: 1, denied: 1 };                 // these disappear once you have seen them; requests stay until you answer
+
+  /* Study buttons beside the "Search by @username" box: the Global study room and Create / join a room */
+  function addStudyButtons() {
+    var form = document.getElementById("shSearchForm");
+    if (!form || !window.WzStudy || document.getElementById("shStudyBtns")) { return; }
+    if (!document.getElementById("shStudyCss")) {
+      var css = el("style"); css.id = "shStudyCss";
+      css.textContent = ".sh-study-btns{display:flex;gap:8px;flex:0 0 auto;align-items:center}"
+        + ".sh-study-btns .wz-study-btn{padding:10px 16px;font-size:14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}"
+        + "@media (max-width:900px){.sh-search{flex-wrap:wrap}.sh-study-btns{width:100%}.sh-study-btns .wz-study-btn{flex:1;justify-content:center}}";
+      document.head.appendChild(css);
+    }
+    var box = el("div", "sh-study-btns"); box.id = "shStudyBtns";
+    var gb = el("button", "wz-study-btn", "Global study room"); gb.type = "button"; gb.title = "Study quietly with up to 100 students, camera only";
+    gb.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl + "?room=GLOBAL1&mode=global"; });
+    var cb = el("button", "wz-study-btn", "Create / join room"); cb.type = "button"; cb.title = "Make your own group study room, or join one with a code";
+    cb.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl; });
+    box.appendChild(gb); box.appendChild(cb); form.appendChild(box);
+  }
 
   function addNoteStyles() {
     if (document.getElementById("shNoteCss")) { return; }
@@ -338,7 +367,14 @@
   function badgeCount() {
     return notes.filter(function (n) { return n.kind === "request" || !n.seen_at; }).length;
   }
-  function paintBell() { var c = badgeCount(); bellDot.hidden = !c; bellDot.textContent = c > 9 ? "9+" : String(c); bell.setAttribute("aria-label", "Notifications" + (c ? ", " + c + " new" : "")); }
+  function paintBell() {                                    // the number on the Requests tab
+    var c = notes.length;
+    tabRequests.textContent = "";
+    var ic = el("img", "sh-flame"); ic.src = "../stickers/notification-flame.png"; ic.alt = ""; ic.addEventListener("error", function () { ic.replaceWith(document.createTextNode("🔔")); });
+    tabRequests.appendChild(ic);
+    if (c) { tabRequests.appendChild(el("i", "sh-nbtn-n", c > 9 ? "9+" : String(c))); }
+    tabRequests.setAttribute("aria-label", "Notifications" + (c ? ", " + c : ""));
+  }
 
   async function loadNotes() {
     if (!me || !profile || !notesOk) { return; }
@@ -361,7 +397,7 @@
       (pr.data || []).forEach(function (p) { people[p.user_id] = p; });
     }
     paintBell();
-    if (panelOpen) { paintPanel(); }
+    if (panelOpen) { markSeen(); paintPanel(); }
   }
 
   function noteRow(n) {
@@ -379,7 +415,12 @@
           if (!d.error) { delete following[other]; }
         } else {
           var r = await db().from("follows").insert({ follower_id: me.id, followee_id: other }).select("status").maybeSingle();
-          if (!r.error) { following[other] = (r.data && r.data.status) || "pending"; }
+          if (!r.error) {
+            var s2 = r.data && r.data.status;
+            if (!s2) { var q2 = await db().from("follows").select("status").eq("follower_id", me.id).eq("followee_id", other).maybeSingle(); s2 = q2 && q2.data && q2.data.status; }
+            following[other] = s2 === "accepted" ? "accepted" : "pending";
+            flash(s2 === "accepted" ? "You are now following them ✅" : "Request sent. Waiting for their approval ⏳");
+          } else { flash("Could not do that right now. Try again in a moment."); }
         }
         fb.disabled = false; fb.textContent = followLabel(other, true); fb.className = following[other] ? "alt" : "";
         paintAccount(); if (tab === "following") { paintList(); }
@@ -408,49 +449,186 @@
     if (btns.children.length) { row.appendChild(btns); }
     return row;
   }
-  function paintPanel() {
-    panel.textContent = "";
-    panel.appendChild(el("h3", "", "Notifications"));
-    if (!notes.length) { panel.appendChild(el("p", "sh-note-empty", "Nothing new. Go touch some grass 🌱")); return; }
-    notes.forEach(function (n) { panel.appendChild(noteRow(n)); });
+  var notifCard = null;
+  function ensureCard() {
+    if (notifCard) { return notifCard; }
+    notifCard = el("div", "sh-nbtn-card"); notifCard.hidden = true; notifCard.setAttribute("role", "dialog"); notifCard.setAttribute("aria-label", "Notifications");
+    var host = listBox.closest(".sh-right") || listBox.parentNode; host.style.position = "relative"; host.appendChild(notifCard);
+    return notifCard;
   }
-  function openPanel() {
-    panelOpen = true; panel.hidden = false; bell.setAttribute("aria-expanded", "true");
-    paintPanel();
+  function paintPanel() {                                   // the Notifications card: opens from the flame icon
+    var card = ensureCard();
+    card.textContent = "";
+    var head = el("div", "sh-nbtn-head");
+    head.appendChild(el("h3", "", "Notifications"));
+    var x = el("button", "sh-nbtn-x", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close notifications");
+    x.addEventListener("click", function () { card.hidden = true; tabRequests.setAttribute("aria-expanded", "false"); });
+    head.appendChild(x); card.appendChild(head);
+    if (!notes.length) { card.appendChild(el("p", "sh-note-empty", "Nothing new. Go touch some grass 🌱")); }
+    notes.forEach(function (n) { var w = el("div", "sh-nbtn-item"); w.appendChild(noteRow(n)); card.appendChild(w); });
+  }
+  function markSeen() {                                     // things you have looked at are removed the next time you come back
     var now = new Date().toISOString();
     shown = notes.filter(function (n) { return INFO[n.kind] && !n.seen_at; }).map(function (n) { return n.id; });
     notes.forEach(function (n) { if (INFO[n.kind]) { n.seen_at = n.seen_at || now; } });
     if (shown.length) { db().from("notifications").update({ seen_at: now }).in("id", shown).then(function () {}, function () {}); }
-    paintBell();
   }
-  function closePanel() {
-    if (!panelOpen) { return; }
-    panelOpen = false; panel.hidden = true; bell.setAttribute("aria-expanded", "false");
-    clearSeen();
-  }
-  function clearSeen() {                                   // seen "followed / accepted / denied" notes vanish when you close the bell or leave the screen
+  function clearSeen() {                                   // seen "followed / accepted / denied" notes vanish when you leave the screen
     var ids = notes.filter(function (n) { return INFO[n.kind] && n.seen_at && !n.local; }).map(function (n) { return n.id; });
     notes = notes.filter(function (n) { return !(INFO[n.kind] && n.seen_at) && n.kind !== "acceptedByMe"; });
     if (ids.length && me) { db().from("notifications").delete().in("id", ids).then(function () {}, function () {}); }
-    if (bell) { paintBell(); }
+    paintBell();
   }
-  function setupBell() {
-    if (bell) { return; }
-    var host = document.querySelector(".sh-right"); if (!host) { return; }
+  async function setupBell() {                              // (kept name) starts the Activity card + Requests tab
+    if (notesStarted) { return; }
+    notesStarted = true;
     addNoteStyles();
-    bell = el("button", "sh-bell", "🔔"); bell.type = "button"; bell.title = "Notifications"; bell.setAttribute("aria-haspopup", "true"); bell.setAttribute("aria-expanded", "false");
-    bellDot = el("i", "", "0"); bellDot.hidden = true; bell.appendChild(bellDot);
-    panel = el("div", "sh-notif"); panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-label", "Notifications");
-    host.appendChild(bell); host.appendChild(panel);
-    bell.addEventListener("click", function (e) { e.stopPropagation(); if (panelOpen) { closePanel(); } else { loadNotes().then(openPanel); } });
-    document.addEventListener("click", function (e) { if (!e.target.isConnected) { return; } if (panelOpen && !panel.contains(e.target) && e.target !== bell) { closePanel(); } });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePanel(); } });
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { if (panelOpen) { panelOpen = false; panel.hidden = true; } clearSeen(); } });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { clearSeen(); } });
     window.addEventListener("pagehide", function () { clearSeen(); });
+    await loadNotes();                                       // first load tidies up what you already saw last time
+    panelOpen = true; markSeen(); paintBell(); paintPanel();
     clearInterval(noteTimer);
     noteTimer = setInterval(function () { if (document.visibilityState === "visible") { loadNotes(); } }, 20000);
-    loadNotes();
   }
+
+  /* ---------- the study strip: Global study room (live count) + your own room ---------- */
+  var liveUids = {}, liveCount = 0, liveNames = [], liveChs = [], countEl = null, stackEl = null;
+  function markLiveRow(row) {
+    var on = !!liveUids[row.dataset.uid];
+    row.classList.toggle("is-live", on);
+    var av = row.querySelector(".sh-avatar"); if (av) { av.classList.toggle("live", on); }
+  }
+  function markLive() { Array.prototype.forEach.call(document.querySelectorAll(".sh-row[data-uid]"), markLiveRow); }
+  function paintLive() {
+    if (countEl) { countEl.textContent = liveCount === 0 ? "Be the first to study here" : liveCount + (liveCount === 1 ? " student" : " students") + " studying now"; }
+    if (stackEl) {
+      stackEl.textContent = "";
+      liveNames.slice(0, 3).forEach(function (n, i) { var a = el("span", "sh-mini-av", (n || "?").charAt(0)); a.style.marginLeft = i ? "-8px" : "0"; stackEl.appendChild(a); });
+      if (liveCount > 3) { var more = el("span", "sh-mini-av more", "+" + (liveCount - 3)); more.style.marginLeft = "-8px"; stackEl.appendChild(more); }
+    }
+    markLive();
+  }
+  /* we only LISTEN to the global rooms (we do not join them), then count who is in there */
+  function watchGlobal() {
+    if (!window.WhimzyyAuth || !auth || !auth.client) { return; }
+    var states = {};
+    function recount() {
+      var uids = {}, names = [], n = 0;
+      Object.keys(states).forEach(function (room) {
+        var st = states[room]; if (!st) { return; }
+        Object.keys(st).forEach(function (k) {
+          var m = st[k] && st[k][0]; if (!m) { return; }
+          n += 1; if (m.uid) { uids[m.uid] = true; } if (m.name) { names.push(m.name); }
+        });
+      });
+      liveUids = uids; liveCount = n; liveNames = names; paintLive();
+    }
+    ["GLOBAL1", "GLOBAL2"].forEach(function (room) {
+      var ch = db().channel("wz-study-" + room, { config: { presence: { key: "watch-" + Math.random().toString(36).slice(2, 8) } } });
+      ch.on("presence", { event: "sync" }, function () { states[room] = ch.presenceState(); recount(); });
+      ch.subscribe();
+      liveChs.push(ch);
+    });
+    window.addEventListener("pagehide", function () { liveChs.forEach(function (c) { try { db().removeChannel(c); } catch (e) { /* ignore */ } }); });
+  }
+  function buildStudyStrip() {
+    if (!studyBox || !window.WzStudy || studyBox.children.length) { return; }
+    var g = el("div", "sh-sc sh-sc-global");
+    g.appendChild(el("p", "sh-sc-label", "Global study room"));
+    countEl = el("p", "sh-sc-big", "Study quietly with students everywhere");
+    g.appendChild(countEl);
+    var line = el("div", "sh-sc-line");
+    stackEl = el("span", "sh-stack"); line.appendChild(stackEl);
+    var go = el("button", "sh-sc-btn solid", "Join"); go.type = "button";
+    go.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl + "?room=GLOBAL1&mode=global"; });
+    line.appendChild(go); g.appendChild(line);
+    var y = el("div", "sh-sc");
+    y.appendChild(el("p", "sh-sc-label", "Your room"));
+    y.appendChild(el("p", "sh-sc-text", "Study with homies, up to 8, with a room code."));
+    var cj = el("button", "sh-sc-btn", "Create / join"); cj.type = "button";
+    cj.addEventListener("click", function () { location.href = window.WzStudy.lobbyUrl; });
+    y.appendChild(cj);
+    studyBox.appendChild(g); studyBox.appendChild(y);
+    var sideCol = document.querySelector(".sh-side");            // sits under your account card, where there is room
+    if (sideCol && studyBox.parentNode !== sideCol) { sideCol.appendChild(studyBox); }
+    watchGlobal();
+  }
+
+  /* ---------- the new layout: styles (kept here so only this file changes) ---------- */
+  function addLayoutStyles() {
+    if (document.getElementById("shLayoutCss")) { return; }
+    var st = el("style"); st.id = "shLayoutCss";
+    var PHONE = "(max-width: 820px), (hover: none) and (pointer: coarse) and (max-width: 1100px)";
+    st.textContent = [
+      ".sidebar{z-index:60}",
+      ".sh-page{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}",
+      ".sh-page .sh-search{grid-column:1/-1;grid-row:1;position:relative;z-index:20}",
+      ".sh-page .sh-left{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--card-gap,16px);min-height:0}",
+      ".sh-page .sh-side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:var(--card-gap,16px);min-height:0}",
+      ".sh-page .sh-right{flex:1;min-height:0;grid-column:auto}",
+      ".sh-side .sh-account{flex:0 0 auto}",
+      ".sh-side .sh-activity{flex:1;min-height:0;overflow-y:auto}",
+      ".sh-act-title{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:var(--soft-gold,#D4A24C);text-transform:uppercase}",
+      ".sh-activity .sh-note{background:rgba(0,0,0,.2);border-radius:14px;padding:8px 12px;margin:0 0 8px}",
+      ".sh-activity .sh-note p{margin:0 0 4px}",
+      ".sh-tab{padding:0 10px}",
+      ".sh-page .sh-tabs{display:flex;align-items:center;gap:8px;padding-right:0}",
+      ".sh-tabs .sh-tab{flex:1 1 0}",
+      ".sh-page .sh-tabs .sh-tab{min-height:56px;font-size:16px}",
+      ".sh-nbtn{all:unset;box-sizing:border-box;position:relative;flex:0 0 auto;width:64px;height:56px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;border:1px solid rgba(243,231,211,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent}",
+      ".sh-nbtn:hover,.sh-nbtn:focus-visible,.sh-nbtn[aria-expanded=true]{background:rgba(242,184,61,.22);border-color:var(--gold,#F2B83D)}",
+      ".sh-nbtn .sh-flame{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(255,255,255,.35))}",
+      ".sh-nbtn-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e5484d;color:#fff;font:700 11px/20px \"DM Sans\",Arial,sans-serif;text-align:center;font-style:normal}",
+      ".sh-nbtn-card{position:absolute;top:84px;right:14px;z-index:15;width:min(400px,calc(100% - 28px));max-height:calc(100% - 84px);overflow-y:auto;box-sizing:border-box;padding:14px;border-radius:18px;background:var(--dark-red,#6B1520);border:2px solid var(--gold,#F2B83D);box-shadow:0 16px 40px rgba(0,0,0,.6)}",
+      ".sh-nbtn-card[hidden]{display:none}",
+      ".sh-nbtn-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}",
+      ".sh-nbtn-head h3{margin:0;font-size:17px;color:var(--gold,#F2B83D)}",
+      ".sh-nbtn-x{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;text-align:center;line-height:30px;background:rgba(128,128,128,.25)}",
+      ".sh-nbtn-item{margin:0 0 8px}",
+      ".sh-nbtn-item .sh-note{background:rgba(0,0,0,.25);border-radius:14px;padding:8px 12px}",
+      ".sh-page .sh-activity{display:none}",
+      ".sh-side .sh-account{flex:0 0 auto}",
+      ".sh-req .sh-note{background:rgba(0,0,0,.2);border-radius:14px;padding:8px 12px}",
+      /* results drop down under the search bar */
+      ".sh-page .sh-search .sh-results.sh-drop{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;max-height:min(55vh,420px);overflow-y:auto;flex:none;box-shadow:0 14px 40px rgba(0,0,0,.55)}",
+      ".sh-page .sh-search .sh-results.sh-drop[hidden]{display:none}",
+      /* study strip */
+      ".sh-study{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--card-gap,16px);flex:0 0 auto}",
+      ".sh-sc{border-radius:20px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(145deg,var(--wine-soft,#8A2A3A),var(--dark-red,#6B1520) 80%);border:2px solid color-mix(in srgb,var(--gold,#F2B83D) 55%,transparent)}",
+      ".sh-sc-global{border-color:var(--gold,#F2B83D);box-shadow:0 0 18px color-mix(in srgb,var(--gold,#F2B83D) 25%,transparent)}",
+      ".sh-sc-label{margin:0;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--soft-gold,#D4A24C);font-weight:700}",
+      ".sh-sc-big{margin:0;font:800 18px/1.25 \"DM Sans\",Arial,sans-serif}",
+      ".sh-sc-text{margin:0;font-size:14px;opacity:.9}",
+      ".sh-sc-line{display:flex;align-items:center;gap:10px;margin-top:2px}",
+      ".sh-stack{display:flex;align-items:center;min-height:30px}",
+      ".sh-mini-av{width:30px;height:30px;border-radius:50%;background:var(--gold,#F2B83D);color:var(--bg,#1F0508);display:inline-flex;align-items:center;justify-content:center;font:800 13px \"DM Sans\",Arial,sans-serif;border:2px solid var(--dark-red,#6B1520);text-transform:uppercase}",
+      ".sh-mini-av.more{background:var(--dark-red,#6B1520);color:var(--gold,#F2B83D);border-color:var(--gold,#F2B83D);font-size:11px}",
+      ".sh-sc-btn{all:unset;box-sizing:border-box;cursor:pointer;align-self:flex-start;white-space:nowrap;padding:7px 14px;border-radius:999px;border:2px solid var(--gold,#F2B83D);color:var(--gold,#F2B83D);font:800 14px \"DM Sans\",Arial,sans-serif;touch-action:manipulation}",
+      ".sh-sc-btn.solid{background:var(--gold,#F2B83D);color:var(--bg,#1F0508);margin-left:auto}",
+      ".sh-sc-btn:focus-visible{outline:2px solid var(--warm-beige,#F3E7D3);outline-offset:2px}",
+      /* who is studying right now */
+      ".sh-live{display:none!important;font-size:12px;color:#4ade80;font-weight:700}",
+      ".sh-row.is-live .sh-live{display:block!important}",
+      ".sh-avatar.live{position:relative}",
+      ".sh-avatar.live::after{content:\"\";position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#4ade80;border:2px solid var(--dark-red,#6B1520)}",
+      /* phones and tablets: search, profile, then the list (the study strip is replaced by the two buttons beside the search box) */
+      "@media " + PHONE + "{",
+      "  .sh-page .sh-study,.sh-page .sh-activity{display:none}",
+      "  html.has-tabbar .sh-page{grid-template-rows:auto auto minmax(0,1fr)}",
+      "  html.has-tabbar .sh-page .sh-side{grid-column:1;grid-row:2;display:block}",
+      "  html.has-tabbar .sh-page .sh-left{grid-column:1;grid-row:3;display:flex;min-height:0}",
+      "  html.has-tabbar .sh-page .sh-right{flex:1;min-height:0}",
+      "  .sh-tab{font-size:12px;padding:0 6px}",
+      "  html.has-tabbar .sh-page .sh-tabs .sh-tab{min-height:32px;font-size:12px}",
+      "  .sh-nbtn{width:48px;height:40px}.sh-nbtn .sh-flame{width:32px;height:32px}",
+      "}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+  addLayoutStyles();
+  document.addEventListener("click", function (e) { if (!resultsBox.hidden && !searchForm.contains(e.target)) { resultsBox.hidden = true; } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !resultsBox.hidden) { resultsBox.hidden = true; } });
+  searchInput.addEventListener("focus", function () { if (searchInput.value.trim() && resultsBox.children.length) { resultsBox.hidden = false; } });
 
   /* ---------- start ---------- */
   async function boot() {
@@ -468,11 +646,20 @@
     await loadFollowing();
     await paintAccount();
     await paintList();
+    buildStudyStrip();
     setupBell();
   }
 
   tabFollowing.addEventListener("click", function () { setTab("following"); });
   tabFollowers.addEventListener("click", function () { setTab("followers"); });
+  tabRequests.className = "sh-nbtn"; tabRequests.removeAttribute("role"); tabRequests.setAttribute("aria-expanded", "false"); tabRequests.title = "Notifications";
+  tabRequests.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var card = ensureCard();
+    if (card.hidden) { paintPanel(); card.hidden = false; tabRequests.setAttribute("aria-expanded", "true"); } else { card.hidden = true; tabRequests.setAttribute("aria-expanded", "false"); }
+  });
+  document.addEventListener("click", function (e) { if (notifCard && !notifCard.hidden && !notifCard.contains(e.target)) { notifCard.hidden = true; tabRequests.setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && notifCard && !notifCard.hidden) { notifCard.hidden = true; tabRequests.setAttribute("aria-expanded", "false"); } });
   searchForm.addEventListener("submit", function (e) { e.preventDefault(); if (me && profile) { runSearch(); } });
   searchInput.addEventListener("input", function () {
     clearTimeout(timer);
