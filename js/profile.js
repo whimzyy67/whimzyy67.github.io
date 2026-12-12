@@ -78,6 +78,11 @@
     ".pf-sec:nth-child(1){--ac:var(--candle,#E8B86D)}.pf-sec:nth-child(2){--ac:var(--gold,#F2B83D)}.pf-sec:nth-child(3){--ac:var(--butter,#F3E7D3)}",
     ".pf-sec h3{color:var(--ac);font-size:18px}.pf-big{color:var(--ac)!important}.pf-bar span,.pf-col i{background:var(--ac)}",
     "#pfList{overflow:auto;min-height:0;flex:1}",
+    "#pfSections{display:block}.pf-tabcard{--ac:var(--candle,#E8B86D);height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;border-top:4px solid var(--ac);background-image:linear-gradient(180deg,color-mix(in srgb,var(--ac) 22%,transparent),transparent 60%);overflow:hidden}",
+    ".pf-tabcard.ac1{--ac:var(--gold,#F2B83D)}.pf-tabcard.ac2{--ac:var(--butter,#F3E7D3)}",
+    ".pf-stabs{display:flex;gap:8px}.pf-stab{all:unset;box-sizing:border-box;cursor:pointer;flex:1;text-align:center;padding:11px 8px;border-radius:999px;border:1px solid rgba(243,231,211,.35);font:800 15px \"DM Sans\",Arial,sans-serif}",
+    ".pf-stab.active{background:var(--ac);color:var(--bg,#1F0508);border-color:var(--ac)}.pf-stab:focus-visible{outline:2px solid var(--candle,#E8B86D);outline-offset:2px}",
+    ".pf-sbody{flex:1;min-height:0;overflow:auto}.pf-tabcard .pf-sec{border-top:0;background-image:none;padding:4px;overflow:visible;font-size:16px}.pf-tabcard .pf-sec h3{display:none}.pf-tabcard .pf-sec p{font-size:15px}.pf-tabcard .pf-big{font-size:52px!important}.pf-tabcard .pf-week{height:130px;gap:14px;max-width:560px}.pf-tabcard .pf-h{font-size:16px}.pf-tabcard .pf-bar{height:9px}",
     "@media (max-width:900px){.pf-page{display:flex;height:auto}#pfSections{grid-template-columns:1fr}}",
     ".pf-sv{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer}",
     ".pf-sv img{max-width:min(94vw,520px);max-height:84vh;border-radius:16px;object-fit:contain}",
@@ -129,10 +134,10 @@
     show();
   }
 
-  var shared = null;
+  var shared = null, secTab = 0;
   function bar(pct) { var b = el("div", "pf-bar"), f = el("span"); f.style.width = Math.max(0, Math.min(100, pct)) + "%"; b.appendChild(f); return b; }
   function sectionCard(title, flag, mine, data, fill) {
-    var c = el("div", "pf-sec card");
+    var c = el("div", "pf-sec");
     c.appendChild(el("h3", "", title));
     if (mine && !data) { c.appendChild(el("p", "", flag ? "You share this. It updates in a few minutes." : "You are not sharing this. Switch it on in Search Homies.")); return c; }
     if (!canSee) { c.appendChild(el("p", "", "🔒 Follow to see what they share.")); return c; }
@@ -201,10 +206,24 @@
     if (!canSee) { head.appendChild(el("p", "pf-empty", "🔒 This account is private. Follow them, and once they accept you can see their story, lists and what they share.")); }
 
     sections.textContent = ""; sections.hidden = false;
-    var sh = shared || {};
-    sections.appendChild(sectionCard("Dayverse", target.share_dayverse, isMe, sh.dayverse, fillDay));
-    sections.appendChild(sectionCard("Habits", target.share_habits, isMe, sh.habits, fillHabits));
-    sections.appendChild(sectionCard("Productivity", target.share_productivity, isMe, sh.productivity, fillProd));
+    var sh = shared || {}, tabs = [
+      ["Productivity", target.share_productivity, sh.productivity, fillProd],
+      ["Dayverse", target.share_dayverse, sh.dayverse, fillDay],
+      ["Habits", target.share_habits, sh.habits, fillHabits]
+    ];
+    var wrap = el("div", "pf-tabcard card"), bar = el("div", "pf-stabs"), body = el("div", "pf-sbody");
+    bar.setAttribute("role", "tablist");
+    function pick(i) {
+      secTab = i; body.textContent = "";
+      Array.prototype.forEach.call(bar.children, function (b, k) { b.classList.toggle("active", k === i); b.setAttribute("aria-selected", k === i ? "true" : "false"); });
+      var t = tabs[i], card = sectionCard(t[0], t[1], isMe, t[2], t[3]);
+      wrap.className = "pf-tabcard card ac" + i; body.appendChild(card);
+    }
+    tabs.forEach(function (t, i) {
+      var b = el("button", "pf-stab", t[0]); b.type = "button"; b.setAttribute("role", "tab");
+      b.addEventListener("click", function () { pick(i); }); bar.appendChild(b);
+    });
+    wrap.appendChild(bar); wrap.appendChild(body); sections.appendChild(wrap); pick(secTab);
   }
 
   async function showList(kind) {
