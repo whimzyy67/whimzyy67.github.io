@@ -1003,7 +1003,7 @@
     if ($("stBgName")) { $("stBgName").textContent = v.title; }
   }
   /* backgrounds are unlocked in the star shop, exactly like Work Space: locked ones are skipped */
-  var BG_COST = [0, 0, 0, 25, 25, 30, 30, 30, 40, 40];
+  var BG_COST = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];             // every background is free now
   function bgOwned(i) {
     if (!BG_COST[i]) { return true; }                       // free (or not in the shop list)
     try { var st = JSON.parse(localStorage.getItem("whimzyy-rewards") || "null"); return !!(st && st.owned && st.owned["bg:" + i]); } catch (e) { return false; }

@@ -206,7 +206,7 @@ const THEMES = {
 // a theme can only be used once it is unlocked in the star shop (Wine & Candle is free)
 function themeOwned(id) {
   if (!THEMES[id]) { return false; }
-  if (id === "wine") { return true; }
+  if (id === "wine" || !THEMES[id].special) { return true; }      // normal themes are free; only the special ones are earned
   try {
     const state = JSON.parse(localStorage.getItem("whimzyy-rewards") || "null");
     return Boolean(state && state.owned && state.owned["theme:" + id]);

@@ -69,10 +69,10 @@
   var CATALOG = {
     theme: [
       { id: "wine", name: "Wine & Candle", cost: 0 },
-      { id: "plum", name: "Midnight Plum", cost: 40 },
-      { id: "moss", name: "Moss & Mist", cost: 40 },
-      { id: "navy", name: "Dark Night", cost: 60 },
-      { id: "rose", name: "Rose Dusk", cost: 60 },
+      { id: "plum", name: "Midnight Plum", cost: 0 },
+      { id: "moss", name: "Moss & Mist", cost: 0 },
+      { id: "navy", name: "Dark Night", cost: 0 },
+      { id: "rose", name: "Rose Dusk", cost: 0 },
       // special themes: shown in their own card (Main Character Drip), all over 100 stars
       { id: "sp_mint", name: "Mint Condition", cost: 120, special: true },
       { id: "sp_grape", name: "Grape Escape", cost: 120, special: true },
@@ -95,13 +95,13 @@
       { id: "0", name: "Thunder Woods", cost: 0 },
       { id: "1", name: "London - Rainy Era", cost: 0 },
       { id: "2", name: "Miami - Cobalt Night", cost: 0 },
-      { id: "3", name: "Sci-Fi Capsule", cost: 25 },
-      { id: "4", name: "Daylight Library", cost: 25 },
-      { id: "5", name: "Cathedral Window", cost: 30 },
-      { id: "6", name: "Hogwards Library", cost: 30 },
-      { id: "7", name: "Autumn Cafe Haze", cost: 30 },
-      { id: "8", name: "Minecraft - Daylight", cost: 40 },
-      { id: "9", name: "Minecraft - Stormy Night", cost: 40 }
+      { id: "3", name: "Sci-Fi Capsule", cost: 0 },
+      { id: "4", name: "Daylight Library", cost: 0 },
+      { id: "5", name: "Cathedral Window", cost: 0 },
+      { id: "6", name: "Hogwards Library", cost: 0 },
+      { id: "7", name: "Autumn Cafe Haze", cost: 0 },
+      { id: "8", name: "Minecraft - Daylight", cost: 0 },
+      { id: "9", name: "Minecraft - Stormy Night", cost: 0 }
     ],
     title: [
       { id: "Absolute Workaholic", name: "Absolute Workaholic", cost: 20 },
@@ -611,9 +611,7 @@
   }
 
   function renderShopTab(body) {
-    [["theme", "Themes", "Pick them on the Vibe page once unlocked."],
-     ["special", SPECIAL_TITLE, SPECIAL_HINT],
-     ["bg", "Work Space backgrounds", "Locked videos are skipped when you change the video."],
+    [["special", SPECIAL_TITLE, SPECIAL_HINT],             // normal themes and backgrounds are free now, so only these are sold
      ["title", "Titles", "Shown on Home and on your shared day card."]].forEach(function (section) {
       var isSpecial = section[0] === "special";
       var kind = isSpecial ? "theme" : section[0];
