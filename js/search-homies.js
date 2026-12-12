@@ -65,12 +65,12 @@
   /* one person as a row: avatar, name, @username, and progress (or a lock) */
   function personRow(p, extra) {
     var row = el("li", "sh-row");
-    row.title = "Tap to see their story";
+    row.title = "Tap to open their profile";
     row.style.cursor = "pointer";
     row.addEventListener("click", function (e) {
       if (e.target.closest("button")) { return; }
-      if (stories[p.user_id] && stories[p.user_id].length) { openStory(p.user_id); return; }
-      if (window.WzDump) { window.WzDump.openGallery({ userId: p.user_id, name: p.display_name || p.username, isMe: false }); }
+      if (e.target.closest(".sh-avatar") && stories[p.user_id] && stories[p.user_id].length) { openStory(p.user_id); return; }   // tap the picture: their story
+      location.href = "profile.html?u=" + encodeURIComponent(p.username);                                                       // tap the row: their profile
     });
     row.dataset.uid = p.user_id;
     row.appendChild(paintAvatar(el("div", "sh-avatar small", (p.display_name || p.username || "?").charAt(0)), p));
@@ -277,6 +277,7 @@
         b.disabled = false;
         if (r.error) { t.textContent = c[1] + " (could not save, run sql/stories.sql)"; return; }
         profile[c[0]] = next; b.setAttribute("aria-checked", next ? "true" : "false"); t.textContent = c[1];
+        if (window.WhimzyyAuth && window.WhimzyyAuth.publishShares) { window.WhimzyyAuth.publishShares(); }   // upload (or clear) that section now
       });
       rowS.appendChild(b); rowS.appendChild(t); shares.appendChild(rowS);
     });

@@ -227,8 +227,48 @@
     var p = computeProgress();
     LS.setItem("whimzyy-ext-progress-at", String(Date.now()));
     client.from("profiles").update({ progress: p.overall, today: p.today, updated_at: new Date().toISOString() }).eq("user_id", uid).then(function () {}, function () {});
+    publishShares();
   }
-  window.WhimzyyAuth = { client: null, user: null, loaded: false, computeProgress: computeProgress, publishProgress: publishProgress };
+  // Small summaries (never your journal text or notes) of Habits, Productivity and Dayverse, uploaded only
+  // for the sections you switched on in Search Homies. A switched-off section is uploaded as empty (null).
+  // Who may read them is decided in the database (sql/progress-share.sql).
+  function lastDays(n) { var a = []; for (var i = n - 1; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); a.push(dayKey(d.getTime())); } return a; }
+  function summarizeHabits() {
+    var h = readJson("whimzyy-habits") || {}, list = Array.isArray(h.list) ? h.list : [], log = h.log || {}, days = lastDays(30), today = days[days.length - 1];
+    return { habits: list.slice(0, 20).map(function (x) {
+      var from = x.start || days[0], n = 0, done = 0, streak = 0, k;
+      days.forEach(function (d) { if (d >= from && d <= today) { n += 1; if ((log[d] || []).indexOf(x.id) > -1) { done += 1; } } });
+      for (var i = days.length - 1; i >= 0; i--) { k = days[i]; if (k < from) { break; } if ((log[k] || []).indexOf(x.id) > -1) { streak += 1; } else if (k !== today) { break; } }
+      return { name: String(x.name || "").slice(0, 60), pct: n ? Math.round(done / n * 100) : 0, streak: streak };
+    }) };
+  }
+  function summarizeProductivity() {
+    var sessions = readJson("whimzyy-sessions") || [], tasks = readJson("whimzyy-tasks") || [], days = lastDays(7), min = {}, done = {}, total30 = 0, from30 = lastDays(30)[0];
+    sessions.forEach(function (x) { if (x && x.start) { var k = dayKey(x.start); min[k] = (min[k] || 0) + (x.seconds || 0) / 60; if (k >= from30) { total30 += (x.seconds || 0) / 60; } } });
+    tasks.forEach(function (t) { if (t && t.done && t.doneAt) { var k = dayKey(t.doneAt); done[k] = (done[k] || 0) + 1; } });
+    var p = computeProgress();
+    return { overall: p.overall, today: p.today, week: days.map(function (k) { return { d: k, min: Math.round(min[k] || 0), tasks: done[k] || 0 }; }), focus30: Math.round(total30), goal: Number(LS.getItem("whimzyy-goal")) || 120 };
+  }
+  function summarizeDayverse() {
+    var moods = readJson("whimzyy-moods") || {}, from = lastDays(30)[0], counts = {}, n = 0;
+    Object.keys(moods).forEach(function (k) { if (k >= from) { counts[moods[k]] = (counts[moods[k]] || 0) + 1; n += 1; } });
+    var cnt = function (k) { var v = readJson(k); return Array.isArray(v) ? v.length : (v && typeof v === "object" ? Object.keys(v).length : 0); };
+    return { moodDays: n, moods: counts, journal: cnt("whimzyy-journal"), manifest: cnt("whimzyy-manifest"), vision: cnt("whimzyy-vision-done") };
+  }
+  async function publishShares() {
+    try {
+      var r = await client.from("profiles").select("share_dayverse,share_habits,share_productivity").eq("user_id", uid).maybeSingle();
+      if (!r || r.error || !r.data) { return; }
+      await client.from("progress_shares").upsert({
+        user_id: uid,
+        habits: r.data.share_habits ? summarizeHabits() : null,
+        productivity: r.data.share_productivity ? summarizeProductivity() : null,
+        dayverse: r.data.share_dayverse ? summarizeDayverse() : null,
+        updated_at: new Date().toISOString()
+      });
+    } catch (e) { /* not set up yet: sql/progress-share.sql */ }
+  }
+  window.WhimzyyAuth = { client: null, user: null, loaded: false, computeProgress: computeProgress, publishProgress: publishProgress, publishShares: publishShares };
 
   function ready() {
     client = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
