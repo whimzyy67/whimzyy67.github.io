@@ -186,6 +186,7 @@
     var link = document.createElement("link");
     link.rel = "stylesheet"; link.href = new URL("../css/auth.css", me).href;
     document.head.appendChild(link);
+    loadScript(JS + "extras.js");   // welcome tour, feedback button, streak toast
     loadScript(JS + "supabase-config.js", function () {
       cfg = window.WHIMZYY_SUPABASE;
       if (!cfg || !cfg.url || cfg.url.indexOf("YOUR-") !== -1) {

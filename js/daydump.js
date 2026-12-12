@@ -8,7 +8,7 @@
   "use strict";
   if (window.WzDump) { return; }
 
-  var BUCKET = "daydump", MAX = 6;
+  var BUCKET = "daydump", MAX = 20;
   var auth = null, authReady = false;
 
   function el(tag, cls, text) {
