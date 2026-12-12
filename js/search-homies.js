@@ -65,10 +65,11 @@
   /* one person as a row: avatar, name, @username, and progress (or a lock) */
   function personRow(p, extra) {
     var row = el("li", "sh-row");
-    row.title = "Tap to see their Day Dump";
+    row.title = "Tap to see their story";
     row.style.cursor = "pointer";
     row.addEventListener("click", function (e) {
       if (e.target.closest("button")) { return; }
+      if (stories[p.user_id] && stories[p.user_id].length) { openStory(p.user_id); return; }
       if (window.WzDump) { window.WzDump.openGallery({ userId: p.user_id, name: p.display_name || p.username, isMe: false }); }
     });
     row.dataset.uid = p.user_id;
@@ -241,7 +242,7 @@
     var sw = el("button", "sh-switch"); sw.type = "button"; sw.setAttribute("role", "switch");
     // ONE switch for everything (progress + day dump). Public only if both are on, so mixed old settings count as private.
     var isPub = !!profile.progress_public && !!profile.dump_public;
-    var ON = "Public account: anyone can follow you right away", OFF = "Private account: people send a request and you accept or deny";
+    var ON = "Public account: anyone can follow you and see your Day Dump story", OFF = "Private account: you approve requests, and only your followers see your Day Dump story";
     if (!isPub && (profile.progress_public || profile.dump_public)) {   // mixed old settings: make both private so the switch tells the truth
       profile.progress_public = false; profile.dump_public = false;
       db().from("profiles").update({ progress_public: false, dump_public: false }).eq("user_id", me.id).then(function () {}, function () {});
@@ -260,6 +261,26 @@
     });
     priv.appendChild(sw); priv.appendChild(label);
     accountBox.appendChild(priv);
+
+    // what people who can see your profile may see of your progress (each one on or off, public or private)
+    var shares = el("div", "sh-shares");
+    shares.appendChild(el("p", "sh-shares-t", "Share my progress with people who can see me"));
+    [["share_dayverse", "Dayverse"], ["share_habits", "Habits"], ["share_productivity", "Productivity"]].forEach(function (c) {
+      var rowS = el("div", "sh-share");
+      var b = el("button", "sh-switch small"); b.type = "button"; b.setAttribute("role", "switch");
+      b.setAttribute("aria-label", "Share my " + c[1]); b.setAttribute("aria-checked", profile[c[0]] ? "true" : "false");
+      var t = el("span", "", c[1]);
+      b.addEventListener("click", async function () {
+        var next = !profile[c[0]], patch = {}; patch[c[0]] = next;
+        b.disabled = true;
+        var r = await db().from("profiles").update(patch).eq("user_id", me.id);
+        b.disabled = false;
+        if (r.error) { t.textContent = c[1] + " (could not save, run sql/stories.sql)"; return; }
+        profile[c[0]] = next; b.setAttribute("aria-checked", next ? "true" : "false"); t.textContent = c[1];
+      });
+      rowS.appendChild(b); rowS.appendChild(t); shares.appendChild(rowS);
+    });
+    accountBox.appendChild(shares);
 
     // keep the saved percentage fresh
     db().from("profiles").update({ progress: p.overall, today: p.today, updated_at: new Date().toISOString() }).eq("user_id", me.id).then(function () {}, function () {});
@@ -554,6 +575,95 @@
     watchGlobal();
   }
 
+  /* ---------- stories: Day Dump photos from the last 24 hours, as circles ---------- */
+  var stories = {}, storyPeople = {}, trayEl = null;
+  var SEEN_KEY = "whimzyy-stories-seen";
+  function seenMap() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function markSeenStory(uid, ts) { var m = seenMap(); m[uid] = ts; try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } }
+  function lastOf(uid) { var a = stories[uid]; return a && a.length ? a[a.length - 1].created_at : ""; }
+
+  async function loadStories() {
+    if (!me) { return; }
+    var ids = Object.keys(following).filter(function (k) { return following[k] === "accepted"; });
+    ids.push(me.id);
+    var since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    var r = await db().from("day_photos").select("user_id,path,created_at").in("user_id", ids).gte("created_at", since).order("created_at", { ascending: true });
+    stories = {};
+    (r.data || []).forEach(function (x) { (stories[x.user_id] = stories[x.user_id] || []).push(x); });
+    var who = Object.keys(stories);
+    storyPeople = {};
+    if (who.length) {
+      var pr = await db().from("public_profiles").select("user_id,username,display_name,avatar").in("user_id", who);
+      (pr.data || []).forEach(function (x) { storyPeople[x.user_id] = x; });
+    }
+    paintTray();
+    markLive();
+  }
+
+  function paintTray() {
+    if (!trayEl) {
+      var left = document.querySelector(".sh-left");
+      if (!left) { return; }
+      trayEl = el("div", "sh-stories"); trayEl.setAttribute("aria-label", "Stories");
+      left.insertBefore(trayEl, left.firstChild);
+    }
+    trayEl.textContent = "";
+    var who = Object.keys(stories).filter(function (u) { return storyPeople[u]; });
+    trayEl.hidden = !who.length;
+    var seen = seenMap();
+    who.sort(function (a, b) { return (a === me.id ? -1 : b === me.id ? 1 : 0) || (lastOf(b) > lastOf(a) ? 1 : -1); });
+    who.forEach(function (uid) {
+      var p = storyPeople[uid], fresh = !seen[uid] || seen[uid] < lastOf(uid);
+      var b = el("button", "sh-story" + (fresh ? " new" : "")); b.type = "button";
+      b.setAttribute("aria-label", (uid === me.id ? "Your story" : (p.display_name || p.username) + "'s story") + (fresh ? ", new" : ""));
+      var ringEl = el("span", "sh-story-ring");
+      ringEl.appendChild(paintAvatar(el("span", "sh-avatar small", (p.display_name || p.username || "?").charAt(0)), p));
+      b.appendChild(ringEl);
+      b.appendChild(el("span", "sh-story-name", uid === me.id ? "Your story" : (p.display_name || p.username)));
+      b.addEventListener("click", function () { openStory(uid); });
+      trayEl.appendChild(b);
+    });
+  }
+
+  async function openStory(uid) {
+    var list = stories[uid]; if (!list || !list.length) { return; }
+    var p = storyPeople[uid] || { display_name: "Story", username: "" };
+    var urls = {};
+    var sg = await db().storage.from("daydump").createSignedUrls(list.map(function (x) { return x.path; }), 3600);
+    (sg.data || []).forEach(function (o) { if (o && o.path && o.signedUrl) { urls[o.path] = o.signedUrl; } });
+    var i = 0, timer = null;
+    var ov = el("div", "sh-sv"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", (p.display_name || p.username) + "'s story");
+    var bars = el("div", "sh-sv-bars");
+    list.forEach(function () { var b = el("span"); b.appendChild(el("i")); bars.appendChild(b); });
+    var top = el("div", "sh-sv-top");
+    var nm = el("span", "sh-sv-name", (uid === me.id ? "Your story" : (p.display_name || p.username)));
+    var x = el("button", "sh-sv-x", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close story");
+    top.appendChild(nm); top.appendChild(x);
+    var img = el("img", "sh-sv-img"); img.alt = "Day Dump photo";
+    var time = el("span", "sh-sv-time");
+    ov.appendChild(bars); ov.appendChild(top); ov.appendChild(img); ov.appendChild(time);
+    document.body.appendChild(ov);
+    function ago(ts) { var m = Math.max(1, Math.round((Date.now() - new Date(ts).getTime()) / 60000)); return m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
+    function show(n) {
+      clearTimeout(timer);
+      if (n >= list.length) { close(); return; }
+      if (n < 0) { n = 0; }
+      i = n;
+      Array.prototype.forEach.call(bars.children, function (b, k) { var f = b.firstChild; f.style.transition = "none"; f.style.width = k < i ? "100%" : "0"; });
+      img.src = urls[list[i].path] || "";
+      time.textContent = ago(list[i].created_at);
+      var f = bars.children[i].firstChild; void f.offsetWidth; f.style.transition = "width 5s linear"; f.style.width = "100%";
+      markSeenStory(uid, list[list.length - 1].created_at);
+      timer = setTimeout(function () { show(i + 1); }, 5000);
+    }
+    function close() { clearTimeout(timer); ov.remove(); document.removeEventListener("keydown", onKey); paintTray(); }
+    function onKey(e) { if (e.key === "Escape") { close(); } else if (e.key === "ArrowRight") { show(i + 1); } else if (e.key === "ArrowLeft") { show(i - 1); } }
+    document.addEventListener("keydown", onKey);
+    x.addEventListener("click", function (e) { e.stopPropagation(); close(); });
+    ov.addEventListener("click", function (e) { var r = ov.getBoundingClientRect(); show(e.clientX - r.left > r.width / 2 ? i + 1 : i - 1); });
+    show(0);
+  }
+
   /* ---------- the new layout: styles (kept here so only this file changes) ---------- */
   function addLayoutStyles() {
     if (document.getElementById("shLayoutCss")) { return; }
@@ -607,6 +717,26 @@
       ".sh-sc-btn.solid{background:var(--gold,#F2B83D);color:var(--bg,#1F0508);margin-left:auto}",
       ".sh-sc-btn:focus-visible{outline:2px solid var(--warm-beige,#F3E7D3);outline-offset:2px}",
       /* who is studying right now */
+      ".sh-stories{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 8px;flex:0 0 auto}",
+      ".sh-stories[hidden]{display:none}",
+      ".sh-story{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:72px;flex:0 0 auto;touch-action:manipulation}",
+      ".sh-story:focus-visible{outline:2px solid var(--candle,#E8B86D);outline-offset:3px;border-radius:12px}",
+      ".sh-story-ring{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;padding:3px;box-sizing:border-box;background:rgba(243,231,211,.35)}",
+      ".sh-story.new .sh-story-ring{background:conic-gradient(var(--gold,#F2B83D),var(--candle,#E8B86D),#ff7a59,var(--gold,#F2B83D))}",
+      ".sh-story-ring .sh-avatar{width:100%;height:100%;border:3px solid var(--bg,#1F0508);box-sizing:border-box}",
+      ".sh-story-name{font-size:12px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".sh-sv{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer}",
+      ".sh-sv-img{max-width:min(94vw,520px);max-height:84vh;border-radius:16px;object-fit:contain;background:#000}",
+      ".sh-sv-bars{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(94vw,520px);display:flex;gap:4px}",
+      ".sh-sv-bars span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}",
+      ".sh-sv-bars i{display:block;height:100%;width:0;background:#fff}",
+      ".sh-sv-top{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:min(94vw,520px);display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}",
+      ".sh-sv-x{all:unset;cursor:pointer;width:36px;height:36px;line-height:36px;text-align:center;border-radius:50%;background:rgba(255,255,255,.18);color:#fff}",
+      ".sh-sv-time{position:absolute;bottom:18px;color:rgba(255,255,255,.85);font-size:13px}",
+      ".sh-shares{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:8px}",
+      ".sh-shares-t{margin:0;font-size:13px;opacity:.85}",
+      ".sh-share{display:flex;align-items:center;gap:10px;font-size:14px}",
+      ".sh-switch.small{transform:scale(.8);transform-origin:left center;margin-right:-6px}",
       ".sh-live{display:none!important;font-size:12px;color:#4ade80;font-weight:700}",
       ".sh-row.is-live .sh-live{display:block!important}",
       ".sh-avatar.live{position:relative}",
@@ -648,6 +778,8 @@
     await paintList();
     buildStudyStrip();
     setupBell();
+    loadStories();
+    setInterval(function () { if (document.visibilityState === "visible") { loadStories(); } }, 120000);
   }
 
   tabFollowing.addEventListener("click", function () { setTab("following"); });
