@@ -116,7 +116,6 @@
   }
 
   function start() {
-    addFeedbackButton();
     if (!get("whimzyy-tour-done") && !json("whimzyy-sessions") && !json("whimzyy-tasks")) { setTimeout(tour, 1200); }
     else { set("whimzyy-tour-done", "1"); setTimeout(streakToast, 1500); }
   }
