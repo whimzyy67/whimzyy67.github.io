@@ -54,6 +54,8 @@
   /* ---------- 1. Settings ---------- */
 
   var KEY = "whimzyy-rewards";
+  var OFF_KEY = "whimzyy-rewards-off";      // "1" = the reward system is switched off from the admin page: everything is unlocked
+  function rewardsOff() { try { return localStorage.getItem(OFF_KEY) === "1"; } catch (e) { return false; } }
   var GOAL_KEY = "whimzyy-goal";            // the daily goal (minutes) from Productivity
 
   var PER_BLOCK = 5;                        // 1 star for every 5 minutes of focus
@@ -344,6 +346,7 @@
   }
 
   function isOwned(kind, id) {
+    if (rewardsOff()) { return true; }
     var item = findItem(kind, id);
     if (!item || item.cost === 0) { return true; }
     return Boolean(state.owned[kind + ":" + item.id]);
@@ -992,7 +995,28 @@
 
   /* ---------- 9. Start ---------- */
 
+  /* The admin page (html/admin.html) saves the on/off switch in Supabase (table app_settings).
+     Every page asks for it once; if it changed, the page reloads once so the new setting applies straight away. */
+  (function syncSwitch() {
+    var tries = 0;
+    function go() {
+      var cfg = window.WHIMZYY_SUPABASE;
+      if (!cfg || !cfg.url || /mock\.invalid/.test(cfg.url)) { if (tries++ < 40) { setTimeout(go, 300); } return; }
+      fetch(cfg.url + "/rest/v1/app_settings?key=eq.rewards_enabled&select=value", {
+        headers: { apikey: cfg.anonKey, Authorization: "Bearer " + cfg.anonKey }, cache: "no-store"
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+        if (!rows || !rows.length) { return; }
+        var off = rows[0].value === false || rows[0].value === "false";
+        var was = rewardsOff();
+        try { localStorage.setItem(OFF_KEY, off ? "1" : "0"); } catch (e) { return; }
+        if (off !== was) { try { location.reload(); } catch (e) { /* ignore */ } }
+      }).catch(function () { /* offline: keep what we had */ });
+    }
+    go();
+  })();
+
   window.Rewards = {
+    off: rewardsOff,
     bindStrip: bindStrip,
     onSession: onSession,
     onTaskDone: onTaskDone,

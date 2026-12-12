@@ -208,6 +208,7 @@ function themeOwned(id) {
   if (!THEMES[id]) { return false; }
   if (id === "wine") { return true; }
   try {
+    if (localStorage.getItem("whimzyy-rewards-off") === "1") { return true; }       // reward system switched off: everything is unlocked
     const state = JSON.parse(localStorage.getItem("whimzyy-rewards") || "null");
     return Boolean(state && state.owned && state.owned["theme:" + id]);
   } catch (error) {

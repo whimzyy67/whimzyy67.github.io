@@ -3,5 +3,6 @@ Allow: /
 Disallow: /test-data.html
 Disallow: /html/test-data.html
 Disallow: /sql/
+Disallow: /html/admin.html
 
 Sitemap: https://whimzyy67.github.io/sitemap.xml

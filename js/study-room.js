@@ -1006,6 +1006,7 @@
   var BG_COST = [0, 0, 0, 25, 25, 30, 30, 30, 40, 40];
   function bgOwned(i) {
     if (!BG_COST[i]) { return true; }                       // free (or not in the shop list)
+    try { if (localStorage.getItem("whimzyy-rewards-off") === "1") { return true; } } catch (e) { /* ignore */ }   // rewards switched off: all unlocked
     try { var st = JSON.parse(localStorage.getItem("whimzyy-rewards") || "null"); return !!(st && st.owned && st.owned["bg:" + i]); } catch (e) { return false; }
   }
   function scene(on) {
