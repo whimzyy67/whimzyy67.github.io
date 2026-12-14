@@ -650,6 +650,11 @@ html{ scroll-behavior: smooth; }
     .wz-row-name{ font: 700 16px "Bricolage Grotesque", system-ui, sans-serif; }
     .wz-row-sub{ font: 400 12.5px "DM Sans", system-ui, sans-serif; color: var(--peach); opacity: .9; }
     .wz-row.active{ outline: 2px solid var(--gold); background: var(--wine); }
+    /* More sheet: icon on the left, name and subtitle left-aligned and lined up in every row */
+    .wz-sheet .wz-row{ justify-content: flex-start; text-align: left; }
+    .wz-sheet .wz-row .wz-ico{ width: 44px; height: 44px; }
+    .wz-sheet .wz-row-text{ flex: 1; align-items: flex-start; text-align: left; }
+    .wz-sheet .wz-row-name, .wz-sheet .wz-row-sub{ display: block; text-align: left; }
 
     html.wz-sheet-open body{ overflow: hidden; }
 
