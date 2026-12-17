@@ -164,6 +164,22 @@
     return !(file === "" || file === "index.html" || file === "privacy.html" || file === "offline.html");
   }
 
+  // Visitors can look around for 3 minutes (counted from their first visit), then they must log in or sign up.
+  var TRIAL_MS = 3 * 60 * 1000, trialTimer = null;
+  function startTrial() {
+    var first = Date.now();
+    try { var saved = Number(localStorage.getItem("whimzyy-trial-start")); if (saved > 0) { first = saved; } else { localStorage.setItem("whimzyy-trial-start", String(first)); } } catch (e) { /* storage blocked: the trial restarts each visit */ }
+    var left = TRIAL_MS - (Date.now() - first);
+    clearTimeout(trialTimer);
+    if (left <= 0) { lockNow(); return; }
+    trialTimer = setTimeout(lockNow, left);
+  }
+  function lockNow() {
+    if (current || gate) { return; }
+    Array.prototype.forEach.call(document.querySelectorAll(".wz-ov"), function (n) { n.remove(); });   // close the welcome tour so the login box is not hidden
+    gate = true; openModal();
+  }
+
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) { n.className = cls; }
@@ -385,9 +401,10 @@
     if (needsPin(u)) { setTimeout(function () { if (needsPin(current)) { pinPrompt(current); } }, 1200); }
     askName = needsName(u);
     if (u && !askName) { maybeWelcome(u); }
+    if (u) { clearTimeout(trialTimer); }
     if (u && gate) { gate = false; if (!askName) { closeModal(); } }
     if (askName) { openModal(); }
-    if (!u && !gate && needsGate()) { gate = true; openModal(); }
+    if (!u && !gate && needsGate()) { startTrial(); }
     if (btnLabel) {
       btnLabel.textContent = who(u);
       var b = document.getElementById("acctBtn");
