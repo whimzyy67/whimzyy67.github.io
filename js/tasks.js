@@ -18,8 +18,24 @@ function isOldFinished(task) {
   return !!(task && task.done && (!task.doneAt || task.doneAt < startOfToday()));
 }
 
+function wzDailyMusts() {
+  /* Habits you turned into a daily to-do ("Non-negotiables" card on the Habits page): add today's task once a day */
+  try {
+    var hd = JSON.parse(localStorage.getItem("whimzyy-habits")); if (!hd || !Array.isArray(hd.list)) { return; }
+    var t = new Date(), dk = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2), changed = false, ts = null;
+    hd.list.forEach(function (h) {
+      if (!h || !h.todo || h.todoLast === dk) { return; }
+      if (ts === null) { try { ts = JSON.parse(localStorage.getItem("whimzyy-tasks")) || []; } catch (e) { ts = []; } if (!Array.isArray(ts)) { ts = []; } }
+      if (!ts.some(function (x) { return x && x.habit === h.id && (!x.done || x.addedDay === dk); })) { ts.push({ text: h.todo, done: false, habit: h.id, addedDay: dk }); }
+      h.todoLast = dk; changed = true;
+    });
+    if (changed) { localStorage.setItem("whimzyy-tasks", JSON.stringify(ts)); localStorage.setItem("whimzyy-habits", JSON.stringify({ v: 1, list: hd.list, log: hd.log || {} })); }
+  } catch (e) { /* storage blocked */ }
+}
+
 function setupTodo(listEl, formEl, inputEl, onChange) {
   let tasks = [];
+  wzDailyMusts();
 
   // read the saved tasks
   function loadTasks() {
