@@ -926,6 +926,20 @@
 
   var WID_KEY = "whimzyy-study-widgets", widOn = { timer: true, clock: false, message: false, todo: false };
   function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function wzHabitTick(task, on) {
+    /* a to-do that came from a Non-negotiable habit also ticks (or unticks) that habit for today */
+    try {
+      if (!task || !task.habit) { return; }
+      var hd = JSON.parse(localStorage.getItem("whimzyy-habits")); if (!hd || !Array.isArray(hd.list)) { return; }
+      if (!hd.list.some(function (h) { return h && h.id === task.habit; })) { return; }
+      var t = new Date(), dk = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2);
+      var log = hd.log || {}, a = log[dk] || [], i = a.indexOf(task.habit);
+      if (on && i < 0) { a.push(task.habit); }
+      if (!on && i > -1) { a.splice(i, 1); }
+      if (a.length) { log[dk] = a; } else { delete log[dk]; }
+      localStorage.setItem("whimzyy-habits", JSON.stringify({ v: 1, list: hd.list, log: log }));
+    } catch (e) { /* storage blocked */ }
+  }
   function readTasks() { try { return JSON.parse(localStorage.getItem("whimzyy-tasks")) || []; } catch (e) { return []; } }
   function writeTasks(t) { try { localStorage.setItem("whimzyy-tasks", JSON.stringify(t)); } catch (e) { /* ignore */ } }
 
@@ -954,7 +968,7 @@
         readTasks().forEach(function (task, i) {
           if (task && task.done && (!task.doneAt || task.doneAt < startOfToday())) { return; }   // yesterday's finished tasks stay hidden, like on My Day
           var li = el("li"), lab = el("label"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!task.done;
-          cb.addEventListener("change", function () { var all = readTasks(); if (all[i]) { all[i].done = cb.checked; all[i].doneAt = cb.checked ? Date.now() : null; writeTasks(all); draw(); } });
+          cb.addEventListener("change", function () { var all = readTasks(); if (all[i]) { all[i].done = cb.checked; all[i].doneAt = cb.checked ? Date.now() : null; wzHabitTick(all[i], cb.checked); writeTasks(all); draw(); } });
           lab.appendChild(cb); lab.appendChild(el("span", task.done ? "done" : "", String(task.text || ""))); li.appendChild(lab); ul.appendChild(li);
         });
         if (!ul.children.length) { ul.appendChild(el("li", "st-w-empty", "No tasks yet.")); }
