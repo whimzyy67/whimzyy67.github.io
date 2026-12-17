@@ -15,9 +15,10 @@
   var LS = window.localStorage;
   var origSet = Storage.prototype.setItem;
   var origRemove = Storage.prototype.removeItem;
+  var origGet = Storage.prototype.getItem;
   var PREFIX = "whimzyy-", META = "whimzyy-sync-meta", TABLE = "user_data";
   var scriptBase = (document.currentScript && document.currentScript.src) || "";
-  var SKIP = { "whimzyy-backup": 1, "whimzyy-sync-meta": 1, "whimzyy-install-dismissed": 1 };
+  var SKIP = { "whimzyy-trial-used": 1, "whimzyy-trial-start": 1, "whimzyy-backup": 1, "whimzyy-sync-meta": 1, "whimzyy-install-dismissed": 1 };
   var meta = loadMeta();
   var pendingOpen = false, client = null, uid = null, enabled = false, busy = false, timer = null, lastStatus = "off", lastError = "";
 
@@ -194,15 +195,20 @@
     return !(file === "" || file === "index.html" || file === "privacy.html" || file === "offline.html");
   }
 
-  // Visitors can look around for 3 minutes (counted from their first visit), then they must log in or sign up.
-  var TRIAL_MS = 3 * 60 * 1000, trialTimer = null;
+  // Visitors can look around for 3 minutes of actual use (time on the site is added up across pages and visits),
+  // then they must log in or sign up. Time only counts while the page is open and visible.
+  var TRIAL_MS = 3 * 60 * 1000, trialTimer = null, TRIAL_KEY = "whimzyy-trial-used";
+  function trialUsed() { try { return Number(origGet.call(LS, TRIAL_KEY)) || 0; } catch (e) { return 0; } }
   function startTrial() {
-    var first = Date.now();
-    try { var saved = Number(localStorage.getItem("whimzyy-trial-start")); if (saved > 0) { first = saved; } else { localStorage.setItem("whimzyy-trial-start", String(first)); } } catch (e) { /* storage blocked: the trial restarts each visit */ }
-    var left = TRIAL_MS - (Date.now() - first);
-    clearTimeout(trialTimer);
-    if (left <= 0) { lockNow(); return; }
-    trialTimer = setTimeout(lockNow, left);
+    var used = trialUsed();
+    clearInterval(trialTimer);
+    if (used >= TRIAL_MS) { lockNow(); return; }
+    trialTimer = setInterval(function () {
+      if (document.hidden) { return; }
+      used += 1000;
+      try { origSet.call(LS, TRIAL_KEY, String(used)); } catch (e) { /* storage blocked: this visit still counts */ }
+      if (used >= TRIAL_MS) { clearInterval(trialTimer); lockNow(); }
+    }, 1000);
   }
   function lockNow() {
     if (current || gate) { return; }
@@ -431,7 +437,7 @@
     if (needsPin(u)) { setTimeout(function () { if (needsPin(current)) { pinPrompt(current); } }, 1200); }
     askName = needsName(u);
     if (u && !askName) { maybeWelcome(u); }
-    if (u) { clearTimeout(trialTimer); }
+    if (u) { clearInterval(trialTimer); }
     if (u && gate) { gate = false; if (!askName) { closeModal(); } }
     if (askName) { openModal(); }
     if (!u && !gate && needsGate()) { startTrial(); }
