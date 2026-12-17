@@ -89,6 +89,33 @@
     }
   }
 
+  // Someone used Whimzyy before logging in, then logs into an account that already has saved data.
+  // Instead of the cloud copy replacing what they did, the two are combined: lists are joined without
+  // duplicates, objects are merged, numbers keep the higher value, anything else keeps the cloud copy.
+  function mergeVal(l, r) {
+    if (r === undefined || r === null) { return l; }
+    if (l === undefined || l === null) { return r; }
+    if (Array.isArray(l) && Array.isArray(r)) {
+      var id = function (x) { return (x && typeof x === "object" && x.id != null) ? "id:" + x.id : JSON.stringify(x); };
+      var seen = {}, out = r.slice();
+      r.forEach(function (x) { seen[id(x)] = 1; });
+      l.forEach(function (x) { if (!seen[id(x)]) { seen[id(x)] = 1; out.push(x); } });
+      return out;
+    }
+    if (typeof l === "object" && typeof r === "object" && !Array.isArray(l) && !Array.isArray(r)) {
+      var o = {};
+      Object.keys(r).forEach(function (k) { o[k] = k in l ? mergeVal(l[k], r[k]) : r[k]; });
+      Object.keys(l).forEach(function (k) { if (!(k in r)) { o[k] = l[k]; } });
+      return o;
+    }
+    if (typeof l === "number" && typeof r === "number") { return Math.max(l, r); }
+    return r;
+  }
+  function mergeJson(localStr, remoteStr) {
+    try { var m = JSON.stringify(mergeVal(JSON.parse(localStr), JSON.parse(remoteStr))); return m === JSON.stringify(JSON.parse(remoteStr)) ? remoteStr : m; }
+    catch (e) { return remoteStr; }
+  }
+
   async function startSync(c, user) {
     if (enabled && uid === user.id) { return; }
     client = c; uid = user.id; enabled = true; status("syncing");
@@ -103,8 +130,11 @@
       var rts = Date.parse(row.updated_at) || 0, lts = meta.ts[row.key] || 0;
       var has = LS.getItem(row.key) !== null;
       if (first || !has || rts > lts) {
-        if (LS.getItem(row.key) !== row.value) { origSet.call(LS, row.key, row.value); changed = true; }
+        var val = row.value;
+        if (first && has && meta.user === null) { val = mergeJson(LS.getItem(row.key), row.value); }   // what they did before logging in is kept
+        if (LS.getItem(row.key) !== val) { origSet.call(LS, row.key, val); changed = true; }
         meta.ts[row.key] = rts; meta.dirty = without(meta.dirty, row.key);
+        if (val !== row.value) { meta.ts[row.key] = Date.now(); meta.dirty.push(row.key); }   // the combined copy is newer than the cloud: upload it
       } else if (lts > rts && meta.dirty.indexOf(row.key) === -1) { meta.dirty.push(row.key); }
     });
     for (var i = 0; i < LS.length; i++) {                      // local-only keys go up
