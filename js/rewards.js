@@ -62,7 +62,7 @@
   var GOAL_BONUS = 5;                       // reaching the daily goal (once a day)
   var DETOX_BONUS = 5;                                  // a finished day under the Detox screen time limit
   var STREAK_BONUS = { 3: 3, 7: 10, 14: 20, 30: 50 };   // day streak milestones
-  var WELCOME = 10;                         // a gift the first time the system starts
+  var WELCOME = 3;                          // a gift the first time the system starts
 
   // the shop. cost 0 = free from the start.
   // Keep the backgrounds in the SAME ORDER as the videos list in media.js.
