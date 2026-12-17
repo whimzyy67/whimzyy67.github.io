@@ -10,7 +10,7 @@
         <meta name="description" content="Productivity, but make it enchanted. A cozy dark corner for focus, wellness and study with friends.">
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="Whimzyy">
-        <meta property="og:title" content="Whimzyy">
+        <meta property="og:title" content="Whimzyy - Cozy Productivity, Focus &amp; Wellness App">
         <meta property="og:description" content="Productivity, but make it enchanted. A cozy dark corner for focus, wellness and study with friends.">
         <meta property="og:url" content="https://whimzyy67.github.io/index.html">
         <meta property="og:image" content="https://whimzyy67.github.io/social-preview.png">
@@ -21,9 +21,14 @@
         <meta name="twitter:card" content="summary_large_image">
         <meta name="theme-color" content="#1F0508">
         <!-- /share-preview -->
+        <link rel="canonical" href="https://whimzyy67.github.io/">
+        <link rel="icon" type="image/png" sizes="192x192" href="pwa/icons/icon-192.png">
+        <link rel="apple-touch-icon" href="pwa/icons/icon-192.png">
+        <meta name="robots" content="index, follow, max-image-preview:large">
+        <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Whimzyy","alternateName":"Whimzyy app","url":"https://whimzyy67.github.io/","image":"https://whimzyy67.github.io/social-preview.png","description":"Productivity, but make it enchanted. A cozy dark corner for focus, wellness and study with friends."}</script>
         <!--Used to adjust the webpage dimensions according to the device screen.-->
 
-        <title>Whimzyy</title>
+        <title>Whimzyy - Cozy Productivity, Focus &amp; Wellness App</title>
         
         <!--Font Family Used-->
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
@@ -37,6 +42,80 @@
                 animation: none !important;
                 transition: none !important;
                 scroll-behavior: auto !important;
+            }
+        </style>
+
+
+        <!--Phones and tablets only: a tidier entry page (desktop is untouched, these rules never apply on a computer)-->
+        <style>
+            @media (max-width: 1100px) and (hover: none) and (pointer: coarse), (max-width: 820px) {
+                main.entry{
+                    box-sizing: border-box;
+                    min-height: 100vh;
+                    min-height: 100dvh;
+                    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: clamp(14px, 3.2vh, 28px);
+                    text-align: center;
+                }
+                main.entry h1{ margin: 0; width: 100%; display: flex; justify-content: center; }
+                main.entry .logo{ width: min(82vw, 440px); height: auto; max-width: 100%; }
+                main.entry .tagline{
+                    margin: 0;
+                    max-width: 22em;
+                    font-size: clamp(17px, 5vw, 30px);
+                    line-height: 1.3;
+                    text-wrap: balance;
+                }
+                main.entry .pillars{
+                    list-style: none;
+                    display: flex;
+                    justify-content: center;
+                    gap: clamp(22px, 8vw, 64px);
+                    width: 100%;
+                    margin: 0;
+                    padding: 0 12px;
+                    box-sizing: border-box;
+                }
+                main.entry .pillars li{
+                    list-style: none;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 6px;
+                    margin: 0;
+                    padding: 0;
+                    flex: none;
+                    font-size: clamp(17px, 5vw, 28px);
+                }
+                main.entry .pillars li::before{
+                    content: "";
+                    width: 9px;
+                    height: 9px;
+                    border-radius: 50%;
+                    background: currentColor;
+                }
+                main.entry .enter-link{
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 10px;
+                    min-height: 48px;
+                    margin-top: clamp(8px, 4vh, 36px);
+                    padding: 12px 22px;
+                    font-size: clamp(18px, 5.2vw, 28px);
+                    text-align: center;
+                }
+                main.entry .enter-link .cursor{
+                    position: static;
+                    transform: none;
+                    width: clamp(24px, 7vw, 36px);
+                    height: auto;
+                    flex: none;
+                }
             }
         </style>
 
@@ -62,6 +141,9 @@
                 <li>Hustle</li>
                 <li>Heal</li>
             </ul>
+
+            <!--About text for search engines and screen readers (visually hidden; the page looks the same)-->
+            <p class="vh-about" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Whimzyy is a cozy, dark-themed productivity and wellness app. Plan your day with tasks and a journal, stay focused with a timer and pomodoro, build habits, breathe, stretch, drink water, check in with how you feel, and study together with friends.</p>
 
             <!--Link to the Home Page-->
             <a href="home.html" class="enter-link">
