@@ -163,6 +163,7 @@
     var drop = [];
     for (var i = 0; i < LS.length; i++) { var k = LS.key(i); if (k.indexOf(PREFIX) === 0 && k !== "whimzyy-install-dismissed") { drop.push(k); } }
     drop.forEach(function (k) { origRemove.call(LS, k); });
+    try { origRemove.call(LS, AVKEY); } catch (e) { /* ignore */ }
   }
   window.WhimzyySync = { flush: flush, status: function () { return lastStatus; }, error: function () { return lastError; },
     api: { client: function () { return client; }, uid: function () { return uid; }, enabled: function () { return enabled; }, syncable: syncable } };
@@ -239,6 +240,7 @@
     link.rel = "stylesheet"; link.href = new URL("../css/auth.css", me).href;
     document.head.appendChild(link);
     loadScript(JS + "extras.js");   // welcome tour, feedback button, streak toast
+    if (/work-space\.html$/.test(location.pathname)) { loadScript(JS + "workspace-xd.js"); }   // Work Space XD + hide-after-3-seconds
     loadScript(JS + "supabase-config.js", function () {
       cfg = window.WHIMZYY_SUPABASE;
       if (!cfg || !cfg.url || cfg.url.indexOf("YOUR-") !== -1) {
@@ -424,6 +426,10 @@
   }
   window.WhimzyyAuth = window.WhimzyyAuth || {};
   window.WhimzyyAuth.showWelcome = showWelcome;
+  window.WhimzyyAuth.setAvatar = setAvatar;
+  window.WhimzyyAuth.openBackup = function () { openBackup(); };
+  window.WhimzyyAuth.setUser = function (u) { setUser(u); };
+  window.WhimzyyAuth.logout = async function () { await flush(); await client.auth.signOut(); clearLocal(); location.reload(); };
 
   function setUser(u) {
     if (u && u.is_anonymous) {            // guest accounts no longer exist: an old guest session is ended and must log in
@@ -446,8 +452,31 @@
       var b = document.getElementById("acctBtn");
       if (b) { b.title = u ? who(u) : "Log in"; b.setAttribute("aria-label", b.title); }
     }
-    if (u) { startSync(client, u); } else { stopSync(); }
+    if (u) { startSync(client, u); loadAvatar(u); } else { stopSync(); setAvatar(""); }
     if (modal && modal.classList.contains("open")) { render(); }
+  }
+
+  /* ---- the account button shows the person's own photo (from Search Homies / Account) instead of the icon ---- */
+  var AVKEY = "wz-avatar";   // not a "whimzyy-" key, so it is never synced; it is only a cache of profiles.avatar for this device
+  function cachedAvatar() {
+    try { var o = JSON.parse(LS.getItem(AVKEY)); if (o && o.pic && (!uid || !o.uid || o.uid === uid)) { return o.pic; } } catch (e) { /* ignore */ }
+    return "";
+  }
+  function paintTopAvatar(pic) {
+    var b = document.getElementById("acctBtn"); if (!b) { return; }
+    var img = b.querySelector("img"); if (!img) { return; }
+    if (pic) { img.src = pic; img.classList.add("acct-photo"); }
+    else { img.src = ROOT + "stickers/accounts.png"; img.classList.remove("acct-photo"); }
+  }
+  function setAvatar(pic) {
+    try { if (pic) { origSet.call(LS, AVKEY, JSON.stringify({ uid: current && current.id, pic: pic })); } else { origRemove.call(LS, AVKEY); } } catch (e) { /* ignore */ }
+    paintTopAvatar(pic || "");
+  }
+  function loadAvatar(u) {
+    if (!u || !client) { return; }
+    client.from("profiles").select("avatar").eq("user_id", u.id).maybeSingle().then(function (r) {
+      if (r && !r.error) { setAvatar(r.data && r.data.avatar ? r.data.avatar : ""); }
+    }, function () { /* offline: keep the cached one */ });
   }
 
   function addButton() {
@@ -456,10 +485,19 @@
     if (!nav) { return; }
     var a = el("a", "tab acct-btn");
     a.id = "acctBtn"; a.href = "#"; a.title = "Your account";
+    if (/account\.html$/.test(location.pathname)) { a.classList.add("active"); }   // same colour as the page, like Home and About Us
     var img = el("img", "icon"); img.src = ROOT + "stickers/accounts.png"; img.alt = "Account";
     btnLabel = el("span", "acct-sr", who(current));   // hidden text: icon only, but screen readers still get the name
     a.appendChild(img); a.appendChild(btnLabel);
-    a.addEventListener("click", function (e) { e.preventDefault(); if (!client) { pendingOpen = true; return; } openModal(); });
+    a.href = ROOT + "html/account.html";
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (!client) { pendingOpen = true; return; }
+      // logged in: the Account page. Not logged in: the log in / sign up box.
+      if (current && !current.is_anonymous && !needsName(current)) { if (location.href.split("#")[0].split("?")[0] !== a.href) { location.href = a.href; } return; }
+      openModal();
+    });
+    var cached = cachedAvatar(); if (cached) { setTimeout(function () { paintTopAvatar(cached); }, 0); }
     nav.appendChild(a);
   }
 

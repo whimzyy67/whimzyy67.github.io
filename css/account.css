@@ -1,0 +1,60 @@
+/* Account page (html/account.html): you, your homies, your settings */
+.ac-page{ width:100%; max-width:1280px; margin:0 auto; box-sizing:border-box; padding:8px 12px 24px; display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr); grid-template-areas:"msg msg msg" "me homies settings";
+  gap:16px; height:calc(100vh - 118px); min-height:520px; grid-template-rows:auto minmax(0,1fr); }
+.ac-msg{ grid-area:msg; margin:0; text-align:center; font-weight:700; }
+.ac-msg:empty,.ac-msg[hidden]{ display:none; }
+.ac-me{ grid-area:me; } .ac-homies{ grid-area:homies; } .ac-settings{ grid-area:settings; }
+.ac-me,.ac-homies,.ac-settings{ min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:18px 20px; border-radius:20px; box-sizing:border-box;
+  background-image:linear-gradient(160deg,color-mix(in srgb,var(--gold,#F2B83D) 20%,transparent),transparent 55%); }
+.ac-me[hidden],.ac-homies[hidden],.ac-settings[hidden]{ display:none; }
+.ac-page h2{ margin:0; font-size:20px; color:var(--gold,#F2B83D); }
+.ac-page h3{ margin:0 0 6px; font-size:15px; color:var(--gold,#F2B83D); }
+
+/* you */
+.ac-top{ display:flex; align-items:center; gap:16px; }
+.ac-top .sh-avatar{ width:92px; height:92px; font-size:38px; flex:0 0 auto; }
+.ac-top h2{ font-size:24px; color:var(--text,#f7e7a9); }
+.ac-top p{ margin:2px 0; opacity:.85; }
+.ac-top .sh-ring{ margin-left:auto; flex:0 0 auto; }
+.ac-stats{ display:flex; flex-wrap:wrap; gap:10px 24px; }
+.ac-switchrow{ display:flex; align-items:center; gap:10px; font-size:14px; }
+.ac-shares{ display:flex; flex-direction:column; gap:8px; }
+
+/* homies */
+.ac-tabs{ display:flex; gap:8px; }
+.ac-tab{ all:unset; box-sizing:border-box; cursor:pointer; flex:1; text-align:center; padding:9px; border-radius:999px; border:1px solid rgba(243,231,211,.35); font-weight:700; }
+.ac-tab.active{ background:var(--gold,#F2B83D); color:var(--bg,#1F0508); border-color:var(--gold,#F2B83D); }
+.ac-tab:focus-visible,.ac-btn:focus-visible{ outline:2px solid var(--candle,#E8B86D); outline-offset:2px; }
+.ac-list{ list-style:none; margin:0; padding:0; flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.ac-row{ display:flex; align-items:center; gap:12px; padding:8px 10px; border-radius:14px; background:rgba(0,0,0,.2); cursor:pointer; }
+.ac-row .sh-avatar{ width:42px; height:42px; font-size:18px; flex:0 0 auto; }
+.ac-row b{ display:block; } .ac-row small{ opacity:.8; }
+.ac-empty{ opacity:.8; padding:10px 4px; }
+.ac-more{ color:var(--gold,#F2B83D); font-weight:700; text-decoration:none; }
+.ac-more:hover{ text-decoration:underline; }
+
+/* settings */
+.ac-block{ display:flex; flex-direction:column; gap:8px; padding-bottom:14px; border-bottom:1px dashed rgba(243,231,211,.25); }
+.ac-block:last-of-type{ border-bottom:0; }
+.ac-block label{ display:flex; flex-direction:column; gap:4px; font-size:13px; opacity:.95; }
+.ac-block input{ box-sizing:border-box; width:100%; min-height:40px; padding:8px 14px; border-radius:999px; border:2px solid rgba(243,231,211,.5); background:rgba(0,0,0,.25); color:inherit; font:inherit; }
+.ac-block input:focus{ outline:none; border-color:var(--gold,#F2B83D); }
+.ac-btn{ all:unset; box-sizing:border-box; cursor:pointer; text-align:center; padding:10px 18px; border-radius:999px; font-weight:800; background:var(--gold,#F2B83D); color:var(--bg,#1F0508); }
+.ac-btn.alt{ background:transparent; color:var(--gold,#F2B83D); border:2px solid var(--gold,#F2B83D); }
+.ac-btn:disabled{ opacity:.6; cursor:default; }
+.ac-note{ margin:0; font-size:13px; min-height:1em; } .ac-note.bad{ color:#ffb4b4; } .ac-note.good{ color:#b9f5c8; }
+.ac-links{ display:flex; flex-wrap:wrap; gap:8px; }
+.ac-links a{ text-decoration:none; }
+.ac-links .ac-btn{ padding:8px 14px; }
+.ac-settings .ac-block{ gap:6px; padding-bottom:10px; }
+
+/* phones and tablets: one column, the page scrolls */
+@media (max-width:820px), (hover:none) and (pointer:coarse) and (max-width:1100px){
+  .ac-page{ display:flex; flex-direction:column; flex:none; height:auto; min-height:auto; padding:8px 12px 28px; gap:14px; }
+  .ac-page>*{ flex:none; }
+  .ac-me,.ac-homies,.ac-settings{ overflow:visible; padding:14px; }
+  .ac-top .sh-avatar{ width:72px; height:72px; font-size:30px; }
+  .ac-top h2{ font-size:20px; }
+  .ac-list{ overflow:visible; }
+}

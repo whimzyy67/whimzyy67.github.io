@@ -47,3 +47,6 @@
 @keyframes acct-pop{ from{ transform:scale(.8) translateY(14px); opacity:0; } to{ transform:none; opacity:1; } }
 @keyframes acct-bob{ 0%,100%{ transform:none; } 30%{ transform:translateY(-8px) rotate(-8deg); } 60%{ transform:translateY(0) rotate(8deg); } }
 @media (prefers-reduced-motion:reduce){ .acct-welcome, .acct-welcome-card, .acct-welcome-emoji{ animation:none; transition:none; } }
+
+/* the account button shows the person's own photo when they added one */
+.acct-btn img.acct-photo{ border-radius:50%; object-fit:cover; aspect-ratio:1 / 1; }
