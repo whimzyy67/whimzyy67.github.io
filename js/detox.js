@@ -385,9 +385,9 @@
   }
 
   function renderManual() {
-    if (!manualBox) { buildManual(); }
-    manualBox.hidden = ext.connected;
-    if (ext.connected) { return; }
+    /* Detox is for computers with the extension, so the phone "log your time" card is no longer shown */
+    if (manualBox) { manualBox.hidden = true; }
+    return;
 
     var sel = $("manualApp"), keep = sel.value;
     if (document.activeElement !== sel) {
@@ -438,7 +438,7 @@
     $("ringOf").textContent = limit > 0 ? "of " + fmt(limit) : "no limit set";
 
     var line;
-    if (!ext.connected && !used.total) { line = "Nothing logged yet. Add your phone time below ✍️"; }
+    if (!ext.connected && !used.total) { line = "Waiting for the extension to start counting 🔌"; }
     else if (!ext.connected && !(limit > 0)) { line = "No daily limit. Pick one if you're brave."; }
     else if (!ext.connected && used.total >= limit) { line = "Over your limit today. Tomorrow is a fresh start 🌱"; }
     else if (!ext.connected) { line = fmt(limit - used.total) + " left today. Spend it wisely."; }
