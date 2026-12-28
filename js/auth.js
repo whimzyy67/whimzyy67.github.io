@@ -240,6 +240,7 @@
     link.rel = "stylesheet"; link.href = new URL("../css/auth.css", me).href;
     document.head.appendChild(link);
     loadScript(JS + "extras.js");   // welcome tour, feedback button, streak toast
+    loadScript(JS + "fx.js");   // sparks, glow, hover lift, tick bursts, focus aura, home dial and ticker
     if (/work-space\.html$/.test(location.pathname)) { loadScript(JS + "workspace-xd.js"); }   // Work Space XD + hide-after-3-seconds
     loadScript(JS + "supabase-config.js", function () {
       cfg = window.WHIMZYY_SUPABASE;
